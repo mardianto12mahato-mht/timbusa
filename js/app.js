@@ -16,6 +16,25 @@
   ];
   var LBL_ST = { terjadwal: 'Terjadwal', hadir: 'Hadir', selesai: 'Selesai', batal: 'Batal', aktif: 'Aktif' };
 
+  var ICONS = {
+    beranda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
+    jadwal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    timbang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17"/><path d="M5 7h14"/><path d="M5 7 2 14a3 3 0 0 0 6 0Z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0Z"/><path d="M8 21h8"/></svg>',
+    pinjaman: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><circle cx="16.5" cy="14.5" r="1.5"/></svg>',
+    lainnya: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    laporan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="3" y1="20" x2="21" y2="20"/></svg>',
+    pemasok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+    pengguna: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    pengaturan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+    brand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c2.5-7.5 8.5-11 16-11-1 7.5-5.5 13-14 14z" fill="rgba(245,158,11,.35)" stroke="#FBBF24"/><path d="M4 20h16" stroke="#FFFFFF" stroke-width="2.2"/></svg>'
+  };
+
   var S = { token: '', me: null, cache: {}, seq: 0, laporan: [] };
   try {
     S.token = sessionStorage.getItem('tb_token') || '';
@@ -24,6 +43,7 @@
 
   // ---------- util
   function $(s, r) { return (r || document).querySelector(s); }
+  function ico(k) { return '<span class="ikon" aria-hidden="true">' + (ICONS[k] || '') + '</span>'; }
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -35,6 +55,17 @@
   function hariIni() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
   function awalBulan() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-01'; }
   function tglPanjang(s) { return new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  function sapaan() {
+    var j = new Date().getHours();
+    if (j < 11) return 'Selamat pagi';
+    if (j < 15) return 'Selamat siang';
+    if (j < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  }
+  function inisial(nama) {
+    var p = String(nama || 'T').trim().split(/\s+/);
+    return ((p[0] ? p[0][0] : '') + (p[1] ? p[1][0] : '')).toUpperCase() || 'T';
+  }
   function sum(list, k) { return list.reduce(function (a, r) { return a + (Number(r[k]) || 0); }, 0); }
   function galat(code, msg) { var e = new Error(msg); e.code = code; return e; }
   function formObj(f) { var o = {}; new FormData(f).forEach(function (v, k) { o[k] = v; }); return o; }
@@ -48,12 +79,20 @@
     return o;
   }
 
+  function setTemaIkon() {
+    var gelap = document.documentElement.getAttribute('data-theme') === 'dark';
+    var el = $('#ikon-tema');
+    if (el) el.innerHTML = gelap ? ICONS.sun : ICONS.moon;
+    var meta = $('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', gelap ? '#08120E' : '#0D6E4E');
+  }
+
   var toastT;
   function toast(msg) {
     var t = $('#toast');
     t.textContent = msg; t.hidden = false;
     clearTimeout(toastT);
-    toastT = setTimeout(function () { t.hidden = true; }, 2200);
+    toastT = setTimeout(function () { t.hidden = true; }, 2400);
   }
 
   // ---------- API
@@ -115,10 +154,21 @@
   function navigasi(aktif) {
     var ada = MENU.filter(function (m) { return m.roles.indexOf(S.me.peran) >= 0; });
     var link = function (m) {
-      return '<a href="#/' + m.id + '"' + (m.id === aktif ? ' class="aktif" aria-current="page"' : '') + '>' + esc(m.nama) + '</a>';
+      return '<a href="#/' + m.id + '"' + (m.id === aktif ? ' class="aktif" aria-current="page"' : '') + '>' +
+        ico(m.id) + '<span>' + esc(m.nama) + '</span></a>';
     };
-    $('#side').innerHTML = '<div class="brand">TIMBUSA</div>' + ada.map(link).join('');
+    $('#side').innerHTML =
+      '<div class="side-brand"><span class="brand-dot" aria-hidden="true">' + ICONS.brand + '</span>' +
+      '<div class="side-brand-txt"><strong>TIMBUSA</strong><small>Timbangan Buah Sawit</small></div></div>' +
+      ada.map(link).join('');
     $('#bottom').innerHTML = ada.filter(function (m) { return m.bawah; }).map(link).join('');
+  }
+
+  function skeletonHtml() {
+    return '<div class="skel-wrap" aria-busy="true" aria-label="Memuat data">' +
+      '<div class="skel hero-s"></div>' +
+      '<div class="kpi-grid"><div class="skel kpi-s"></div><div class="skel kpi-s"></div><div class="skel kpi-s"></div></div>' +
+      '<div class="skel baris-s"></div><div class="skel baris-s"></div></div>';
   }
 
   function rute() {
@@ -130,15 +180,22 @@
     if (!S.me) return;
     var r = rute(), m = MENU.filter(function (x) { return x.id === r.id; })[0];
     if (!m || m.roles.indexOf(S.me.peran) < 0) { location.hash = '#/beranda'; return; }
-    var my = ++S.seq, main = $('#isi');
+    var my = ++S.seq, main = $('#isi'), selesai = false;
     navigasi(r.id);
+    if (!tetapGulir) {
+      setTimeout(function () {
+        if (!selesai && my === S.seq) main.innerHTML = skeletonHtml();
+      }, 90);
+    }
     HAL[r.id](r.q).then(function (html) {
+      selesai = true;
       if (my !== S.seq) return;
       main.innerHTML = html;
       if (!tetapGulir) window.scrollTo(0, 0);
     }).catch(function (e) {
+      selesai = true;
       if (my !== S.seq || e.code === 'AUTH_REQUIRED') return;
-      main.innerHTML = '<div class="kartu"><p class="err">' + esc(e.message) + '</p><button class="btn" data-act="segar" type="button">Coba lagi</button></div>';
+      main.innerHTML = '<div class="kartu"><p class="err">' + esc(e.message) + '</p><button class="btn main" data-act="segar" type="button">' + ico('refresh') + 'Coba lagi</button></div>';
     });
   }
 
@@ -146,7 +203,9 @@
 
   function mulai() {
     $('#login').hidden = true; $('#app').hidden = false;
-    $('#who').textContent = S.me.nama + ' · ' + (S.me.peran === 'toke' ? 'Toke' : 'Pekerja timbangan');
+    $('#who').textContent = S.me.nama + ' · ' + (S.me.peran === 'toke' ? 'Toke' : 'Pekerja');
+    var av = $('#avatar');
+    if (av) av.textContent = inisial(S.me.nama);
     if (!location.hash) location.hash = '#/beranda';
     go();
   }
@@ -154,28 +213,43 @@
   // ---------- komponen HTML
   function kpi(items) {
     return '<div class="kpi-grid">' + items.map(function (x) {
-      return '<div class="kartu kpi"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>';
+      var ic = x[2] || 'timbang';
+      var nada = x[3] ? ' ' + x[3] : '';
+      return '<div class="kartu kpi' + nada + '">' +
+        '<div class="kpi-ico" aria-hidden="true">' + (ICONS[ic] || '') + '</div>' +
+        '<div class="kpi-isi"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div></div>';
     }).join('') + '</div>';
   }
 
+  function bagianHead(judul, jumlah) {
+    var pill = jumlah != null ? '<span class="hitung-pill">' + esc(jumlah) + '</span>' : '';
+    return '<div class="bagian-head"><h2>' + esc(judul) + pill + '</h2></div>';
+  }
+
+  function kosongBox(teks) {
+    return '<div class="kosong-box">' + ico('inbox') + '<p>' + esc(teks) + '</p></div>';
+  }
+
   function listJadwal(list, bisaHadir) {
-    if (!list.length) return '<p class="kosong">Belum ada jadwal untuk tanggal ini.</p>';
+    if (!list.length) return kosongBox('Belum ada jadwal untuk tanggal ini.');
     return '<ul class="daftar">' + list.map(function (j) {
       var aksi = bisaHadir && j.status === 'terjadwal'
-        ? '<button class="btn main" data-act="hadir" data-id="' + esc(j.id) + '" type="button">Hadir</button>' : '';
-      return '<li class="kartu baris"><div><b>' + esc(j.pemasok) + '</b><small>' + esc(j.jam) + ' · perkiraan ' + kg(j.perkiraan_kg) + '</small></div>' +
+        ? '<button class="btn main sm" data-act="hadir" data-id="' + esc(j.id) + '" type="button">Hadir &amp; Timbang</button>' : '';
+      return '<li class="kartu baris"><div><b>' + esc(j.pemasok) + '</b>' +
+        '<div class="meta-sub"><span>' + esc(j.jam) + '</span><span>·</span><span>Perkiraan ' + kg(j.perkiraan_kg) + '</span></div></div>' +
         '<div class="aksi"><span class="badge st-' + esc(j.status) + '">' + esc(LBL_ST[j.status] || j.status) + '</span>' + aksi + '</div></li>';
     }).join('') + '</ul>';
   }
 
   function listTimbang(list, toke) {
-    if (!list.length) return '<p class="kosong">Belum ada timbangan.</p>';
+    if (!list.length) return kosongBox('Belum ada data timbangan.');
     return '<ul class="daftar">' + list.map(function (t) {
       var detail = toke && t.status !== 'batal'
-        ? '<small>Kotor ' + rp(t.total_kotor) + ' · potongan ' + rp(t.potongan) + ' · bersih ' + rp(t.total_bersih) + '</small>' : '';
+        ? '<div class="rincian-uang">Kotor ' + rp(t.total_kotor) + ' · Potongan ' + rp(t.potongan) + ' · Bersih <strong>' + rp(t.total_bersih) + '</strong></div>' : '';
       var aksi = toke && t.status === 'aktif'
-        ? '<button class="btn sm" data-act="batal" data-id="' + esc(t.id) + '" type="button">Batalkan</button>' : '';
-      return '<li class="kartu baris"><div><b>' + esc(t.pemasok) + '</b><small>' + esc(t.jam) + ' · ' + esc(t.plat || '-') + '</small>' + detail + '</div>' +
+        ? '<button class="btn sm bahaya" data-act="batal" data-id="' + esc(t.id) + '" type="button">Batalkan</button>' : '';
+      return '<li class="kartu baris"><div><b>' + esc(t.pemasok) + '</b>' +
+        '<div class="meta-sub"><span>' + esc(t.jam) + '</span><span>·</span><span>Plat ' + esc(t.plat || '-') + '</span></div>' + detail + '</div>' +
         '<div class="aksi"><b class="netto-kecil">' + kg(t.netto) + '</b><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span>' + aksi + '</div></li>';
     }).join('') + '</ul>';
   }
@@ -197,28 +271,45 @@
       var jad = h[0], tim = h[1], lap = h[2];
       var aktif = tim.filter(function (t) { return t.status !== 'batal'; });
       var kartu = toke
-        ? kpi([['Total netto hari ini', kg(lap.total.netto)], ['Nilai kotor', rp(lap.total.kotor)], ['Sisa pinjaman petani', rp(lap.sisa_pinjaman)]])
-        : kpi([['Timbangan hari ini', aktif.length + ' data'], ['Total netto', kg(sum(aktif, 'netto'))], ['Jadwal hari ini', jad.length + ' petani']]);
-      return '<section class="hal"><div class="judul"><h1>Beranda</h1><p class="muted">' + esc(tglPanjang(hari)) + '</p></div>' +
-        kartu + '<h2>Jadwal hari ini</h2>' + listJadwal(jad, true) +
-        '<h2>Timbangan hari ini</h2>' + listTimbang(aktif.slice(0, 5), toke) + '</section>';
+        ? kpi([
+            ['Total netto hari ini', kg(lap.total.netto), 'timbang', 'nada-utama'],
+            ['Nilai kotor hari ini', rp(lap.total.kotor), 'pinjaman', 'nada-emas'],
+            ['Sisa pinjaman petani', rp(lap.sisa_pinjaman), 'laporan', 'nada-ok']
+          ])
+        : kpi([
+            ['Total netto hari ini', kg(sum(aktif, 'netto')), 'timbang', 'nada-utama'],
+            ['Timbangan tercatat', aktif.length + ' data', 'laporan', 'nada-ok'],
+            ['Jadwal hari ini', jad.length + ' petani', 'jadwal', 'nada-emas']
+          ]);
+      var hero = '<div class="hero"><div class="hero-kiri">' +
+        '<span class="hero-tag">' + (toke ? 'Panel Toke' : 'Panel Timbangan') + '</span>' +
+        '<h1>' + esc(sapaan()) + ', ' + esc(S.me.nama) + '</h1>' +
+        '<p class="hero-tgl">' + esc(tglPanjang(hari)) + '</p></div>' +
+        '<div class="hero-aksi">' +
+        '<a class="btn emas" href="#/timbang">' + ico('plus') + 'Catat Timbang</a>' +
+        '<button class="btn ghost-hero" data-act="segar" type="button">' + ico('refresh') + 'Segarkan</button>' +
+        '</div></div>';
+      return '<section class="hal">' + hero + kartu +
+        bagianHead('Jadwal hari ini', jad.length) + listJadwal(jad, true) +
+        bagianHead('Timbangan terbaru', aktif.length) + listTimbang(aktif.slice(0, 5), toke) + '</section>';
     });
   };
 
   HAL.jadwal = function (q) {
     var tgl = q.tgl || hariIni(), toke = S.me.peran === 'toke';
     return Promise.all([baca('jadwal.list', { tanggal: tgl }), toke ? baca('pemasok.list', {}) : Promise.resolve([])]).then(function (h) {
-      var form = toke ? '<form class="kartu form" data-form="jadwal" novalidate><h2>Tambah jadwal</h2>' +
+      var form = toke ? '<form class="kartu form" data-form="jadwal" novalidate>' +
+        '<div class="form-head">' + ico('jadwal') + '<h2>Tambah jadwal timbang</h2></div>' +
         '<div class="grid2"><div class="field"><label for="j-tgl">Tanggal</label><input id="j-tgl" type="date" name="tanggal" value="' + esc(tgl) + '" required></div>' +
         '<div class="field"><label for="j-jam">Jam perkiraan</label><input id="j-jam" type="time" name="jam" value="08:00" required></div></div>' +
         '<div class="field"><label for="j-pem">Pemasok</label><select id="j-pem" name="pemasok_id" required>' + opsiPemasok(h[1], '') + '</select></div>' +
-        '<div class="grid2"><div class="field"><label for="j-kg">Perkiraan jumlah (kg)</label><input id="j-kg" name="perkiraan_kg" inputmode="decimal"></div>' +
-        '<div class="field"><label for="j-cat">Catatan</label><input id="j-cat" name="catatan"></div></div>' +
-        '<button class="btn main" type="submit">Simpan jadwal</button></form>' : '';
-      return '<section class="hal"><div class="judul"><h1>Jadwal timbang</h1></div>' +
-        '<form class="filter" data-form="filter-tgl"><label>Tanggal<input type="date" name="tgl" value="' + esc(tgl) + '"></label>' +
-        '<button class="btn" type="submit">Tampilkan</button></form>' +
-        form + '<h2>Daftar jadwal</h2>' + listJadwal(h[0], true) + '</section>';
+        '<div class="grid2"><div class="field"><label for="j-kg">Perkiraan jumlah (kg)</label><input id="j-kg" name="perkiraan_kg" inputmode="decimal" placeholder="contoh: 1500"></div>' +
+        '<div class="field"><label for="j-cat">Catatan</label><input id="j-cat" name="catatan" placeholder="Opsional"></div></div>' +
+        '<button class="btn main" type="submit">' + ico('plus') + 'Simpan jadwal</button></form>' : '';
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Jadwal Timbang</h1><p class="muted">' + esc(tglPanjang(tgl)) + '</p></div></div>' +
+        '<form class="kartu filter" data-form="filter-tgl"><label>Pilih tanggal<input type="date" name="tgl" value="' + esc(tgl) + '"></label>' +
+        '<button class="btn main" type="submit">Tampilkan</button></form>' +
+        form + bagianHead('Daftar jadwal', h[0].length) + listJadwal(h[0], true) + '</section>';
     });
   };
 
@@ -227,38 +318,41 @@
     return Promise.all([baca('pemasok.list', {}), baca('timbang.list', { tanggal: tgl }), baca('jadwal.list', { tanggal: tgl })]).then(function (h) {
       var jadwal = q.jadwal ? h[2].filter(function (x) { return x.id === q.jadwal; })[0] : null;
       var pilih = jadwal ? jadwal.pemasok_id : (q.pemasok || '');
-      return '<section class="hal"><div class="judul"><h1>Timbang</h1><p class="muted">' + esc(tglPanjang(tgl)) + '</p></div>' +
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Catat Timbangan</h1><p class="muted">' + esc(tglPanjang(tgl)) + '</p></div></div>' +
         '<form class="kartu form" data-form="timbang" novalidate>' +
         '<input type="hidden" name="jadwal_id" value="' + esc(jadwal ? jadwal.id : '') + '">' +
-        '<div class="field"><label for="t-pem">Pemasok</label><select id="t-pem" name="pemasok_id" required>' + opsiPemasok(h[0], pilih) + '</select></div>' +
-        '<div class="field"><label for="t-plat">Plat kendaraan</label><input id="t-plat" name="plat" autocomplete="off" maxlength="12" placeholder="contoh: BM 1234 AB"></div>' +
-        '<div class="grid2"><div class="field"><label for="t-bruto">Berat bruto (kg)</label><input id="t-bruto" name="bruto" inputmode="decimal" required></div>' +
-        '<div class="field"><label for="t-tara">Berat tara (kg)</label><input id="t-tara" name="tara" inputmode="decimal" required></div></div>' +
-        '<div class="netto"><span>Berat netto</span><b id="netto">0 kg</b></div>' +
-        '<div class="field"><label for="t-cat">Catatan</label><input id="t-cat" name="catatan"></div>' +
+        '<div class="grid2"><div class="field"><label for="t-pem">Pemasok</label><select id="t-pem" name="pemasok_id" required>' + opsiPemasok(h[0], pilih) + '</select></div>' +
+        '<div class="field"><label for="t-plat">Plat kendaraan</label><input id="t-plat" name="plat" autocomplete="off" maxlength="12" placeholder="contoh: BM 1234 AB"></div></div>' +
+        '<div class="grid2"><div class="field"><label for="t-bruto">Berat bruto (kg)</label><input id="t-bruto" name="bruto" inputmode="decimal" placeholder="0" required></div>' +
+        '<div class="field"><label for="t-tara">Berat tara (kg)</label><input id="t-tara" name="tara" inputmode="decimal" placeholder="0" required></div></div>' +
+        '<div class="netto"><div class="netto-lbl"><span>Berat Netto</span><small>Bruto dikurangi Tara</small></div><b id="netto">0 kg</b></div>' +
+        '<div class="field"><label for="t-cat">Catatan</label><input id="t-cat" name="catatan" placeholder="Opsional (misal: buah bagus / potongan air)"></div>' +
         '<p class="err" id="err-timbang" role="alert" hidden></p>' +
-        '<button class="btn main besar" type="submit">Simpan timbangan</button></form>' +
-        '<h2>Timbangan hari ini</h2>' + listTimbang(h[1], toke) + '</section>';
+        '<button class="btn main besar" type="submit">' + ico('timbang') + 'Simpan Timbangan</button></form>' +
+        bagianHead('Timbangan hari ini', h[1].length) + listTimbang(h[1], toke) + '</section>';
     });
   };
 
   HAL.pinjaman = function () {
     return Promise.all([baca('pinjaman.list', {}), baca('pemasok.list', {})]).then(function (h) {
-      var form = '<form class="kartu form" data-form="pinjaman" novalidate><h2>Catat pinjaman baru</h2>' +
+      var form = '<form class="kartu form" data-form="pinjaman" novalidate>' +
+        '<div class="form-head">' + ico('pinjaman') + '<h2>Catat pinjaman baru</h2></div>' +
         '<div class="field"><label for="p-pem">Pemasok</label><select id="p-pem" name="pemasok_id" required>' + opsiPemasok(h[1], '') + '</select></div>' +
-        '<div class="grid2"><div class="field"><label for="p-jml">Jumlah pinjaman (Rp)</label><input id="p-jml" name="jumlah" inputmode="numeric" required></div>' +
-        '<div class="field"><label for="p-cic">Potongan per timbangan (Rp)</label><input id="p-cic" name="cicilan" inputmode="numeric" required></div></div>' +
-        '<div class="field"><label for="p-cat">Catatan</label><input id="p-cat" name="catatan"></div>' +
-        '<button class="btn main" type="submit">Simpan pinjaman</button></form>';
+        '<div class="grid2"><div class="field"><label for="p-jml">Jumlah pinjaman (Rp)</label><input id="p-jml" name="jumlah" inputmode="numeric" placeholder="contoh: 2000000" required></div>' +
+        '<div class="field"><label for="p-cic">Potongan per timbangan (Rp)</label><input id="p-cic" name="cicilan" inputmode="numeric" placeholder="contoh: 250000" required></div></div>' +
+        '<div class="field"><label for="p-cat">Catatan</label><input id="p-cat" name="catatan" placeholder="Opsional"></div>' +
+        '<button class="btn main" type="submit">' + ico('plus') + 'Simpan pinjaman</button></form>';
       var daftar = h[0].length ? '<ul class="daftar">' + h[0].map(function (l) {
         var lunas = Number(l.sisa) <= 0;
         var pct = Number(l.jumlah) > 0 ? Math.max(0, Math.min(100, Math.round((1 - Number(l.sisa) / Number(l.jumlah)) * 100))) : 100;
-        return '<li class="kartu"><div class="baris"><div><b>' + esc(l.pemasok) + '</b><small>' + esc(l.tanggal) + ' · potongan ' + rp(l.cicilan) + ' per timbangan</small></div>' +
+        return '<li class="kartu"><div class="baris"><div><b>' + esc(l.pemasok) + '</b>' +
+          '<div class="meta-sub"><span>' + esc(l.tanggal) + '</span><span>·</span><span>Potongan ' + rp(l.cicilan) + ' / timbang</span></div></div>' +
           '<span class="badge ' + (lunas ? 'st-selesai' : 'st-terjadwal') + '">' + (lunas ? 'Lunas' : 'Berjalan') + '</span></div>' +
           '<div class="progres" role="progressbar" aria-label="Pelunasan ' + esc(l.pemasok) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>' +
-          '<small>Sisa ' + rp(l.sisa) + ' dari ' + rp(l.jumlah) + ' (' + pct + '% terlunasi)</small></li>';
-      }).join('') + '</ul>' : '<p class="kosong">Belum ada pinjaman.</p>';
-      return '<section class="hal"><div class="judul"><h1>Pinjaman petani</h1></div>' + form + '<h2>Daftar pinjaman</h2>' + daftar + '</section>';
+          '<div class="pinjam-foot"><span>Sisa <b>' + rp(l.sisa) + '</b> dari ' + rp(l.jumlah) + '</span><b>' + pct + '% terlunasi</b></div></li>';
+      }).join('') + '</ul>' : kosongBox('Belum ada catatan pinjaman petani.');
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Pinjaman Petani</h1><p class="muted">Pantau pinjaman dan potongan otomatis setiap timbangan.</p></div></div>' +
+        form + bagianHead('Daftar pinjaman', h[0].length) + daftar + '</section>';
     });
   };
 
@@ -271,92 +365,119 @@
       var lap = h[0], rows = h[1];
       S.laporan = rows;
       var maks = Math.max.apply(null, [1].concat(lap.harian.map(function (x) { return x.netto; })));
-      var w = 44;
+      var w = 48, totalW = Math.max(320, lap.harian.length * w + 16);
       var grafik = lap.harian.length
-        ? '<svg class="grafik" viewBox="0 0 ' + (lap.harian.length * w + 8) + ' 192" role="img" aria-label="Berat netto per hari">' +
+        ? '<div class="kartu"><div class="grafik-wrap"><svg class="grafik" viewBox="0 0 ' + totalW + ' 204" role="img" aria-label="Berat netto per hari">' +
+          '<line class="grid-line" x1="8" y1="30" x2="' + (totalW - 8) + '" y2="30"/>' +
+          '<line class="grid-line" x1="8" y1="100" x2="' + (totalW - 8) + '" y2="100"/>' +
+          '<line class="grid-line" x1="8" y1="170" x2="' + (totalW - 8) + '" y2="170"/>' +
           lap.harian.map(function (x, i) {
-            var t = Math.max(2, Math.round(x.netto / maks * 150)), xx = i * w + 8;
-            return '<rect class="bar" x="' + xx + '" y="' + (170 - t) + '" width="28" height="' + t + '" rx="4"><title>' + esc(x.tanggal) + ': ' + esc(kg(x.netto)) + '</title></rect>' +
-              '<text class="sumbu" x="' + (xx + 14) + '" y="186" text-anchor="middle">' + esc(x.tanggal.slice(8)) + '</text>';
-          }).join('') + '</svg>'
-        : '<p class="kosong">Tidak ada data pada rentang ini.</p>';
+            var t = Math.max(4, Math.round(x.netto / maks * 138)), xx = i * w + 12, y = 170 - t;
+            var ringkasKg = x.netto >= 1000 ? (x.netto / 1000).toFixed(1) + 't' : Math.round(x.netto);
+            return '<rect class="bar" x="' + xx + '" y="' + y + '" width="28" height="' + t + '" rx="6"><title>' + esc(x.tanggal) + ': ' + esc(kg(x.netto)) + '</title></rect>' +
+              '<text class="nilai-bar" x="' + (xx + 14) + '" y="' + (y - 6) + '" text-anchor="middle">' + esc(ringkasKg) + '</text>' +
+              '<text class="sumbu" x="' + (xx + 14) + '" y="190" text-anchor="middle">' + esc(x.tanggal.slice(8)) + '</text>';
+          }).join('') + '</svg></div></div>'
+        : kosongBox('Tidak ada data grafik pada rentang tanggal ini.');
       var tabel = rows.length
         ? '<div class="tabel-wrap"><table class="tabel"><thead><tr><th>Tanggal</th><th>Pemasok</th><th>Plat</th><th class="num">Netto</th><th class="num">Nilai kotor</th><th class="num">Potongan</th><th class="num">Bersih</th><th>Status</th></tr></thead><tbody>' +
           rows.map(function (t) {
-            return '<tr><td data-label="Tanggal">' + esc(t.tanggal) + '</td><td data-label="Pemasok">' + esc(t.pemasok) + '</td><td data-label="Plat">' + esc(t.plat) + '</td>' +
-              '<td class="num" data-label="Netto">' + kg(t.netto) + '</td><td class="num" data-label="Nilai kotor">' + rp(t.total_kotor) + '</td>' +
-              '<td class="num" data-label="Potongan">' + rp(t.potongan) + '</td><td class="num" data-label="Bersih">' + rp(t.total_bersih) + '</td>' +
+            return '<tr><td data-label="Tanggal">' + esc(t.tanggal) + '</td><td data-label="Pemasok"><b>' + esc(t.pemasok) + '</b></td><td data-label="Plat">' + esc(t.plat || '-') + '</td>' +
+              '<td class="num" data-label="Netto"><b>' + kg(t.netto) + '</b></td><td class="num" data-label="Nilai kotor">' + rp(t.total_kotor) + '</td>' +
+              '<td class="num" data-label="Potongan">' + rp(t.potongan) + '</td><td class="num" data-label="Bersih"><b>' + rp(t.total_bersih) + '</b></td>' +
               '<td data-label="Status"><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span></td></tr>';
           }).join('') + '</tbody></table></div>'
-        : '<p class="kosong">Tidak ada data.</p>';
-      return '<section class="hal"><div class="judul"><h1>Laporan</h1></div>' +
-        '<form class="filter" data-form="filter-lap"><label>Dari<input type="date" name="dari" value="' + esc(dari) + '"></label>' +
+        : kosongBox('Tidak ada rincian timbangan yang cocok.');
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Laporan</h1><p class="muted">Rekap tonase, nilai pembelian, dan ekspor Excel (CSV).</p></div></div>' +
+        '<form class="kartu filter" data-form="filter-lap"><label>Dari<input type="date" name="dari" value="' + esc(dari) + '"></label>' +
         '<label>Sampai<input type="date" name="sampai" value="' + esc(sampai) + '"></label>' +
-        '<label class="cari">Cari pemasok atau plat<input name="q" value="' + esc(cari) + '"></label>' +
-        '<button class="btn" type="submit">Terapkan</button>' +
-        '<button class="btn" data-act="csv" type="button">Unduh CSV (Excel)</button></form>' +
-        kpi([['Total netto', kg(lap.total.netto)], ['Nilai kotor', rp(lap.total.kotor)], ['Sisa pinjaman', rp(lap.sisa_pinjaman)]]) +
-        '<h2>Berat netto per hari</h2>' + grafik + '<h2>Rincian timbangan</h2>' + tabel + '</section>';
+        '<label class="cari">Cari pemasok atau plat<input name="q" value="' + esc(cari) + '" placeholder="Ketik nama atau plat..."></label>' +
+        '<button class="btn main" type="submit">Terapkan</button>' +
+        '<button class="btn" data-act="csv" type="button">' + ico('download') + 'Unduh CSV</button></form>' +
+        kpi([
+          ['Total netto', kg(lap.total.netto), 'timbang', 'nada-utama'],
+          ['Nilai kotor', rp(lap.total.kotor), 'pinjaman', 'nada-emas'],
+          ['Sisa pinjaman', rp(lap.sisa_pinjaman), 'laporan', 'nada-ok']
+        ]) +
+        bagianHead('Grafik netto per hari') + grafik +
+        bagianHead('Rincian timbangan', rows.length) + tabel + '</section>';
     });
   };
 
   HAL.pemasok = function () {
     return baca('pemasok.list', {}).then(function (list) {
-      var form = '<form class="kartu form" data-form="pemasok" novalidate><h2>Tambah pemasok</h2>' +
-        '<div class="grid2"><div class="field"><label for="m-nama">Nama</label><input id="m-nama" name="nama" required></div>' +
-        '<div class="field"><label for="m-kon">Kontak (WhatsApp)</label><input id="m-kon" name="kontak" inputmode="tel"></div></div>' +
-        '<div class="field"><label for="m-keb">Kebun atau asal</label><input id="m-keb" name="kebun"></div>' +
-        '<button class="btn main" type="submit">Simpan pemasok</button></form>';
+      var form = '<form class="kartu form" data-form="pemasok" novalidate>' +
+        '<div class="form-head">' + ico('pemasok') + '<h2>Tambah pemasok baru</h2></div>' +
+        '<div class="grid2"><div class="field"><label for="m-nama">Nama pemasok / petani</label><input id="m-nama" name="nama" placeholder="Nama lengkap" required></div>' +
+        '<div class="field"><label for="m-kon">Kontak (WhatsApp)</label><input id="m-kon" name="kontak" inputmode="tel" placeholder="08xxxxxxxxxx"></div></div>' +
+        '<div class="field"><label for="m-keb">Kebun atau asal</label><input id="m-keb" name="kebun" placeholder="Contoh: Desa Mahato / Blok A"></div>' +
+        '<button class="btn main" type="submit">' + ico('plus') + 'Simpan pemasok</button></form>';
       var daftar = list.length ? '<ul class="daftar">' + list.map(function (p) {
-        return '<li class="kartu baris"><div><b>' + esc(p.nama) + '</b><small>' + esc(p.kontak || '-') + ' · ' + esc(p.kebun || '-') + '</small></div></li>';
-      }).join('') + '</ul>' : '<p class="kosong">Belum ada pemasok.</p>';
-      return '<section class="hal"><div class="judul"><h1>Pemasok</h1></div>' + form + '<h2>Daftar pemasok</h2>' + daftar + '</section>';
+        return '<li class="kartu baris"><div><b>' + esc(p.nama) + '</b>' +
+          '<div class="meta-sub"><span>' + esc(p.kontak || 'Tanpa nomor') + '</span><span>·</span><span>' + esc(p.kebun || 'Asal belum diisi') + '</span></div></div></li>';
+      }).join('') + '</ul>' : kosongBox('Belum ada pemasok terdaftar.');
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Pemasok</h1><p class="muted">Kelola data petani dan kebun pemasok buah sawit.</p></div></div>' +
+        form + bagianHead('Daftar pemasok', list.length) + daftar + '</section>';
     });
   };
 
   HAL.pengguna = function () {
     return baca('pengguna.list', {}).then(function (list) {
-      var form = '<form class="kartu form" data-form="pengguna" novalidate><h2>Tambah pengguna</h2>' +
-        '<div class="grid2"><div class="field"><label for="u-nama">Nama</label><input id="u-nama" name="nama" required></div>' +
-        '<div class="field"><label for="u-user">Username</label><input id="u-user" name="username" autocomplete="off" required></div></div>' +
+      var form = '<form class="kartu form" data-form="pengguna" novalidate>' +
+        '<div class="form-head">' + ico('pengguna') + '<h2>Tambah pengguna</h2></div>' +
+        '<div class="grid2"><div class="field"><label for="u-nama">Nama</label><input id="u-nama" name="nama" placeholder="Nama petugas" required></div>' +
+        '<div class="field"><label for="u-user">Username</label><input id="u-user" name="username" autocomplete="off" placeholder="tanpa spasi" required></div></div>' +
         '<div class="grid2"><div class="field"><label for="u-peran">Peran</label><select id="u-peran" name="peran"><option value="pekerja">Pekerja timbangan</option><option value="toke">Toke (admin)</option></select></div>' +
-        '<div class="field"><label for="u-pin">PIN (4 sampai 6 angka)</label><input id="u-pin" name="pin" type="password" inputmode="numeric" maxlength="6" required></div></div>' +
-        '<button class="btn main" type="submit">Simpan pengguna</button></form>';
+        '<div class="field"><label for="u-pin">PIN (4 sampai 6 angka)</label><input id="u-pin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" required></div></div>' +
+        '<button class="btn main" type="submit">' + ico('plus') + 'Simpan pengguna</button></form>';
       var daftar = list.length ? '<ul class="daftar">' + list.map(function (u) {
         var aktif = u.aktif !== 'TIDAK';
-        return '<li class="kartu baris"><div><b>' + esc(u.nama) + '</b><small>@' + esc(u.username) + ' · ' + (u.peran === 'toke' ? 'Toke' : 'Pekerja timbangan') + '</small></div>' +
+        return '<li class="kartu baris"><div><b>' + esc(u.nama) + '</b>' +
+          '<div class="meta-sub"><span>@' + esc(u.username) + '</span><span>·</span><span>' + (u.peran === 'toke' ? 'Toke (Admin)' : 'Pekerja timbangan') + '</span></div></div>' +
           '<div class="aksi"><span class="badge ' + (aktif ? 'st-selesai' : 'st-batal') + '">' + (aktif ? 'Aktif' : 'Nonaktif') + '</span>' +
-          '<button class="btn sm" data-act="aktif" type="button" data-id="' + esc(u.id) + '" data-nama="' + esc(u.nama) + '" data-username="' + esc(u.username) + '" data-peran="' + esc(u.peran) + '" data-aktif="' + (aktif ? 'YA' : 'TIDAK') + '">' + (aktif ? 'Nonaktifkan' : 'Aktifkan') + '</button></div></li>';
-      }).join('') + '</ul>' : '<p class="kosong">Belum ada pengguna.</p>';
-      return '<section class="hal"><div class="judul"><h1>Pengguna</h1></div>' + form + '<h2>Daftar pengguna</h2>' + daftar + '</section>';
+          '<button class="btn sm' + (aktif ? ' bahaya' : '') + '" data-act="aktif" type="button" data-id="' + esc(u.id) + '" data-nama="' + esc(u.nama) + '" data-username="' + esc(u.username) + '" data-peran="' + esc(u.peran) + '" data-aktif="' + (aktif ? 'YA' : 'TIDAK') + '">' + (aktif ? 'Nonaktifkan' : 'Aktifkan') + '</button></div></li>';
+      }).join('') + '</ul>' : kosongBox('Belum ada pengguna terdaftar.');
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Pengguna</h1><p class="muted">Atur akun Toke dan Pekerja timbangan.</p></div></div>' +
+        form + bagianHead('Daftar pengguna', list.length) + daftar + '</section>';
     });
   };
 
   HAL.pengaturan = function () {
     return baca('pengaturan.get', {}).then(function (s) {
-      return '<section class="hal"><div class="judul"><h1>Pengaturan</h1></div>' +
-        '<form class="kartu form" data-form="pengaturan" novalidate><h2>Harga timbangan</h2>' +
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Pengaturan</h1><p class="muted">Atur harga beli buah sawit per kilogram.</p></div></div>' +
+        '<form class="kartu form" data-form="pengaturan" novalidate>' +
+        '<div class="form-head">' + ico('pengaturan') + '<h2>Harga timbangan</h2></div>' +
         '<div class="field"><label for="s-harga">Harga per kg (Rp)</label><input id="s-harga" name="harga_kg" inputmode="numeric" value="' + esc(s.harga_kg) + '" required></div>' +
-        '<p class="muted">Harga ini berlaku untuk timbangan yang disimpan sesudah perubahan.</p>' +
+        '<p class="muted" style="margin:0">Harga ini berlaku untuk timbangan baru yang disimpan sesudah perubahan.</p>' +
         '<button class="btn main" type="submit">Simpan harga</button></form></section>';
     });
   };
 
   HAL.lainnya = function () {
     var item = MENU.filter(function (m) { return m.roles.indexOf('toke') >= 0 && !m.bawah; });
-    return Promise.resolve('<section class="hal"><div class="judul"><h1>Lainnya</h1></div><ul class="daftar">' +
+    var desc = {
+      laporan: 'Rekap tonase harian, grafik & unduh CSV',
+      pemasok: 'Data petani & kebun pemasok sawit',
+      pengguna: 'Kelola akun pekerja timbangan & admin',
+      pengaturan: 'Ubah harga TBS per kilogram'
+    };
+    return Promise.resolve('<section class="hal"><div class="judul"><div class="judul-teks"><h1>Menu Lainnya</h1><p class="muted">Pengelolaan laporan, data master, dan pengaturan.</p></div></div><ul class="daftar">' +
       item.map(function (m) {
-        return '<li><a class="kartu baris" href="#/' + m.id + '" style="text-decoration:none;color:inherit"><b>' + esc(m.nama) + '</b><span aria-hidden="true">›</span></a></li>';
-      }).join('') + '</ul><button class="btn" data-act="keluar" type="button">Keluar dari aplikasi</button></section>');
+        return '<li><a class="kartu baris menu-item-link" href="#/' + m.id + '">' +
+          '<div class="menu-item-kiri"><span class="menu-item-ico" aria-hidden="true">' + (ICONS[m.id] || '') + '</span>' +
+          '<div><b>' + esc(m.nama) + '</b><small style="display:block">' + esc(desc[m.id] || '') + '</small></div></div>' +
+          '<span class="chev" aria-hidden="true">›</span></a></li>';
+      }).join('') + '</ul><button class="btn bahaya" data-act="keluar" type="button">Keluar dari aplikasi</button></section>');
   };
 
   // ---------- aksi tombol & kirim formulir
   function kirim(f, jalankan, gagal) {
     var tb = f.querySelector('[type=submit]');
-    if (tb) tb.disabled = true;
+    var asli = tb ? tb.innerHTML : '';
+    if (tb) { tb.disabled = true; tb.textContent = 'Memproses...'; }
     return Promise.resolve().then(jalankan).catch(function (e) {
       if (gagal) gagal(e); else toast(e.message);
-    }).then(function () { if (tb) tb.disabled = false; });
+    }).then(function () { if (tb) { tb.disabled = false; tb.innerHTML = asli; } });
   }
 
   function tampilErr(el, msg) { el.textContent = msg; el.hidden = !msg; }
@@ -370,7 +491,7 @@
         return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
       }).join(';');
     });
-    var csv = '﻿' + kepala.join(';') + '\n' + baris.join('\n');
+    var csv = '\uFEFF' + kepala.join(';') + '\n' + baris.join('\n');
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'laporan-timbusa-' + hariIni() + '.csv';
@@ -380,10 +501,11 @@
   var ACT = {
     hadir: function (b) {
       var id = b.getAttribute('data-id');
+      b.disabled = true;
       api('jadwal.hadir', { id: id }).then(function () {
         S.cache = {};
         location.hash = '#/timbang?jadwal=' + encodeURIComponent(id);
-      }).catch(function (e) { toast(e.message); });
+      }).catch(function (e) { b.disabled = false; toast(e.message); });
     },
     batal: function (b) {
       if (!window.confirm('Batalkan timbangan ini? Potongan pinjaman akan dikembalikan.')) return;
@@ -400,12 +522,13 @@
       }).then(function () { toast(aktifSekarang ? 'Pengguna dinonaktifkan' : 'Pengguna diaktifkan'); segar(); })
         .catch(function (e) { toast(e.message); });
     },
-    segar: function () { segar(); },
+    segar: function () { toast('Menyegarkan data...'); segar(); },
     csv: function () { unduhCsv(); },
     tema: function () {
       var gelap = document.documentElement.getAttribute('data-theme') === 'dark';
       document.documentElement.setAttribute('data-theme', gelap ? 'light' : 'dark');
       try { localStorage.setItem('tb_tema', gelap ? 'light' : 'dark'); } catch (e) { }
+      setTemaIkon();
     },
     keluar: function () { keluar(false); }
   };
@@ -498,6 +621,7 @@
     var t = null;
     try { t = localStorage.getItem('tb_tema'); } catch (e) { }
     if (t) document.documentElement.setAttribute('data-theme', t);
+    setTemaIkon();
 
     if (!window.CONFIG) {
       // config.js tidak terbaca: biasanya ada error sintaks atau berkas tidak ditemukan.

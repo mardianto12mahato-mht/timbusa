@@ -35,6 +35,7 @@
     wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
     printer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    bt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>',
     brand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c2.5-7.5 8.5-11 16-11-1 7.5-5.5 13-14 14z" fill="rgba(245,158,11,.35)" stroke="#FBBF24"/><path d="M4 20h16" stroke="#FFFFFF" stroke-width="2.2"/></svg>'
   };
 
@@ -314,10 +315,27 @@
         '</div>' +
       '</div>';
 
+    var btNama = window.TimbusaPrinter ? window.TimbusaPrinter.namaPerangkat() : '';
+    var rangkapSaved = '1';
+    try { rangkapSaved = localStorage.getItem('tb_rangkap') || '1'; } catch (e) { }
+
     $('#nota-aksi').innerHTML =
-      '<a class="btn wa" href="' + esc(urlWaNota(t)) + '" target="_blank" rel="noopener">' + ico('wa') + 'Kirim ke WhatsApp</a>' +
-      '<button class="btn main" data-act="cetak-nota" type="button">' + ico('printer') + 'Cetak / PDF</button>' +
-      '<button class="btn" data-act="salin-nota" type="button">' + ico('copy') + 'Salin Teks</button>';
+      '<div class="nota-opsi-bar">' +
+        '<label for="nota-rangkap">Rangkap 58mm:' +
+          '<select id="nota-rangkap">' +
+            '<option value="1"' + (rangkapSaved === '1' ? ' selected' : '') + '>1 Lembar</option>' +
+            '<option value="2"' + (rangkapSaved === '2' ? ' selected' : '') + '>2 Lembar (Petani + Arsip)</option>' +
+          '</select>' +
+        '</label>' +
+        '<span>' + (btNama ? ('BT: ' + esc(btNama)) : 'Thermal 58mm siap') + '</span>' +
+      '</div>' +
+      '<div class="nota-btn-grid">' +
+        '<a class="btn wa penuh" href="' + esc(urlWaNota(t)) + '" target="_blank" rel="noopener">' + ico('wa') + 'Kirim ke WhatsApp</a>' +
+        '<button class="btn main" data-act="print-bt" type="button">' + ico('bt') + 'Print 58mm (BT)</button>' +
+        '<button class="btn" data-act="print-rawbt" type="button">' + ico('printer') + 'RawBT (Android)</button>' +
+        '<button class="btn" data-act="cetak-nota" type="button">' + ico('printer') + 'Cetak / PDF</button>' +
+        '<button class="btn" data-act="salin-nota" type="button">' + ico('copy') + 'Salin Teks</button>' +
+      '</div>';
 
     $('#modal-nota').hidden = false;
   }
@@ -771,6 +789,40 @@
     },
     'cetak-nota': function () {
       window.print();
+    },
+    'print-bt': function (b) {
+      if (!S.notaAktif || !window.TimbusaPrinter) return;
+      var rg = $('#nota-rangkap') ? Number($('#nota-rangkap').value) || 1 : 1;
+      try { localStorage.setItem('tb_rangkap', String(rg)); } catch (e) { }
+      var asli = b.innerHTML;
+      b.disabled = true;
+      b.textContent = 'Mencetak 58mm...';
+      window.TimbusaPrinter.cetakBluetooth(S.notaAktif, {
+        namaUsaha: (S.usaha && S.usaha.nama) || 'TIMBUSA',
+        alamatUsaha: (S.usaha && S.usaha.alamat) || '',
+        toke: S.me && S.me.peran === 'toke',
+        rangkap: rg
+      }).then(function () {
+        toast('Struk 58mm terkirim ke printer Bluetooth');
+      }).catch(function (e) {
+        if (e && e.name === 'NotFoundError') return; // batal pilih printer
+        toast(e && e.message ? e.message : 'Gagal terhubung ke printer Bluetooth');
+      }).then(function () {
+        b.disabled = false;
+        b.innerHTML = asli;
+      });
+    },
+    'print-rawbt': function () {
+      if (!S.notaAktif || !window.TimbusaPrinter) return;
+      var rg = $('#nota-rangkap') ? Number($('#nota-rangkap').value) || 1 : 1;
+      try { localStorage.setItem('tb_rangkap', String(rg)); } catch (e) { }
+      window.TimbusaPrinter.cetakRawBT(S.notaAktif, {
+        namaUsaha: (S.usaha && S.usaha.nama) || 'TIMBUSA',
+        alamatUsaha: (S.usaha && S.usaha.alamat) || '',
+        toke: S.me && S.me.peran === 'toke',
+        rangkap: rg
+      });
+      toast('Mengirim struk 58mm ke aplikasi RawBT...');
     },
     'salin-nota': function () {
       if (!S.notaAktif) return;

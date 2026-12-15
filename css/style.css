@@ -1077,14 +1077,43 @@ li.kartu:hover, a.kartu:hover {
 .nota-total b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .nota-catatan { font-size: 12px; color: #4A5E54; text-align: center; border-top: 1px dashed #CBD5E1; padding-top: 10px; }
 .modal-aksi {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 8px;
   padding: 14px 18px;
   border-top: 1px solid var(--border);
   background: var(--surface);
 }
-.modal-aksi .btn { flex: 1 1 130px; }
+.nota-opsi-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.nota-opsi-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text);
+}
+.nota-opsi-bar select {
+  width: auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.nota-btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.nota-btn-grid .penuh { grid-column: 1 / -1; }
+@media (max-width: 420px) {
+  .nota-btn-grid { grid-template-columns: 1fr; }
+}
 
 @media print {
   body { background: #FFFFFF !important; }

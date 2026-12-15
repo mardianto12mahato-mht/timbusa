@@ -380,8 +380,8 @@
       var detail = toke && t.status !== 'batal'
         ? '<div class="rincian-uang">Kotor ' + rp(t.total_kotor) + ' · Potongan ' + rp(t.potongan) + ' · Bersih <strong>' + rp(t.total_bersih) + '</strong></div>' : '';
       var tombolNota = t.status !== 'batal'
-        ? '<button class="btn sm wa" data-act="wa-nota" data-id="' + esc(t.id) + '" type="button">' + ico('wa') + 'WA</button>' +
-          '<button class="btn sm" data-act="buka-nota" data-id="' + esc(t.id) + '" type="button">' + ico('printer') + 'Nota</button>'
+        ? '<button class="btn sm wa" data-act="wa-nota" data-id="' + esc(t.id) + '" type="button">' + ico('wa') + 'Nota WA</button>' +
+          '<button class="btn sm" data-act="buka-nota" data-id="' + esc(t.id) + '" type="button">' + ico('printer') + 'Cetak / PDF</button>'
         : '';
       var aksi = toke && t.status === 'aktif'
         ? '<button class="btn sm bahaya" data-act="batal" data-id="' + esc(t.id) + '" type="button">Batalkan</button>' : '';
@@ -530,7 +530,7 @@
           rows.map(function (t) {
             S.timbangMap[t.id] = t;
             var aksiNota = t.status !== 'batal'
-              ? '<div class="aksi"><button class="btn sm wa" data-act="wa-nota" data-id="' + esc(t.id) + '" type="button">WA</button>' +
+              ? '<div class="aksi"><button class="btn sm wa" data-act="wa-nota" data-id="' + esc(t.id) + '" type="button">Nota WA</button>' +
                 '<button class="btn sm" data-act="buka-nota" data-id="' + esc(t.id) + '" type="button">PDF</button></div>'
               : '-';
             return '<tr><td data-label="Tanggal">' + esc(t.tanggal) + '</td><td data-label="Pemasok"><b>' + esc(t.pemasok) + '</b></td><td data-label="Plat">' + esc(t.plat || '-') + '</td>' +
@@ -852,8 +852,34 @@
       kirim(f, function () {
         return api('timbang.save', o).then(function (d) {
           toast('Tersimpan. Netto ' + kg(d.netto));
+          var pInfo = S.pemasokMap[o.pemasok_id] || {};
+          var jam = (function () { var x = new Date(); return p2(x.getHours()) + ':' + p2(x.getMinutes()); })();
+          var baruObj = {
+            id: d.id,
+            tanggal: hariIni(),
+            jam: jam,
+            pemasok_id: o.pemasok_id,
+            pemasok: pInfo.nama || (f.querySelector('#t-pem option:checked') ? f.querySelector('#t-pem option:checked').textContent : '-'),
+            kontak: pInfo.kontak || '',
+            kebun: pInfo.kebun || '',
+            plat: String(o.plat || '').toUpperCase().trim(),
+            bruto: bruto,
+            tara: tara,
+            netto: d.netto,
+            pekerja: S.me ? S.me.nama : '-',
+            catatan: o.catatan || '',
+            status: 'aktif'
+          };
+          if (d.total_kotor !== undefined) {
+            baruObj.total_kotor = d.total_kotor;
+            baruObj.potongan = d.potongan || 0;
+            baruObj.total_bersih = d.total_bersih;
+            baruObj.harga_kg = d.netto > 0 ? Math.round(d.total_kotor / d.netto) : 0;
+          }
+          S.timbangMap[d.id] = baruObj;
           location.hash = '#/timbang';
           segar();
+          bukaNota(d.id);
         });
       });
     },

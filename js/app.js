@@ -203,7 +203,7 @@
 
   function mulai() {
     $('#login').hidden = true; $('#app').hidden = false;
-    $('#who').textContent = S.me.nama + ' · ' + (S.me.peran === 'toke' ? 'Toke' : 'Pekerja');
+    $('#who').textContent = S.me.nama + ' · ' + (S.me.peran === 'toke' ? 'Toke' : 'Tukang Timbang');
     var av = $('#avatar');
     if (av) av.textContent = inisial(S.me.nama);
     if (!location.hash) location.hash = '#/beranda';
@@ -248,8 +248,10 @@
         ? '<div class="rincian-uang">Kotor ' + rp(t.total_kotor) + ' · Potongan ' + rp(t.potongan) + ' · Bersih <strong>' + rp(t.total_bersih) + '</strong></div>' : '';
       var aksi = toke && t.status === 'aktif'
         ? '<button class="btn sm bahaya" data-act="batal" data-id="' + esc(t.id) + '" type="button">Batalkan</button>' : '';
+      var petugas = t.pekerja && t.pekerja !== '-'
+        ? '<span class="petugas-chip">Petugas: ' + esc(t.pekerja) + '</span>' : '';
       return '<li class="kartu baris"><div><b>' + esc(t.pemasok) + '</b>' +
-        '<div class="meta-sub"><span>' + esc(t.jam) + '</span><span>·</span><span>Plat ' + esc(t.plat || '-') + '</span></div>' + detail + '</div>' +
+        '<div class="meta-sub"><span>' + esc(t.jam) + '</span><span>·</span><span>Plat ' + esc(t.plat || '-') + '</span>' + petugas + '</div>' + detail + '</div>' +
         '<div class="aksi"><b class="netto-kecil">' + kg(t.netto) + '</b><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span>' + aksi + '</div></li>';
     }).join('') + '</ul>';
   }
@@ -282,14 +284,20 @@
             ['Jadwal hari ini', jad.length + ' petani', 'jadwal', 'nada-emas']
           ]);
       var hero = '<div class="hero"><div class="hero-kiri">' +
-        '<span class="hero-tag">' + (toke ? 'Panel Toke' : 'Panel Timbangan') + '</span>' +
+        '<span class="hero-tag">' + (toke ? 'Panel Toke' : 'Panel Tukang Timbang') + '</span>' +
         '<h1>' + esc(sapaan()) + ', ' + esc(S.me.nama) + '</h1>' +
         '<p class="hero-tgl">' + esc(tglPanjang(hari)) + '</p></div>' +
         '<div class="hero-aksi">' +
         '<a class="btn emas" href="#/timbang">' + ico('plus') + 'Catat Timbang</a>' +
         '<button class="btn ghost-hero" data-act="segar" type="button">' + ico('refresh') + 'Segarkan</button>' +
         '</div></div>';
-      return '<section class="hal">' + hero + kartu +
+      var notif = (toke && lap && lap.menunggu_akun > 0)
+        ? '<div class="notif-banner"><div class="notif-banner-isi">' + ico('pengguna') +
+          '<div><strong>' + esc(lap.menunggu_akun) + ' pendaftaran Tukang Timbang menunggu persetujuan</strong>' +
+          '<small>Setujui agar petugas tersebut bisa mulai masuk dan mencatat timbangan.</small></div></div>' +
+          '<a class="btn main sm" href="#/pengguna">Tinjau Akun</a></div>'
+        : '';
+      return '<section class="hal">' + hero + notif + kartu +
         bagianHead('Jadwal hari ini', jad.length) + listJadwal(jad, true) +
         bagianHead('Timbangan terbaru', aktif.length) + listTimbang(aktif.slice(0, 5), toke) + '</section>';
     });
@@ -380,9 +388,10 @@
           }).join('') + '</svg></div></div>'
         : kosongBox('Tidak ada data grafik pada rentang tanggal ini.');
       var tabel = rows.length
-        ? '<div class="tabel-wrap"><table class="tabel"><thead><tr><th>Tanggal</th><th>Pemasok</th><th>Plat</th><th class="num">Netto</th><th class="num">Nilai kotor</th><th class="num">Potongan</th><th class="num">Bersih</th><th>Status</th></tr></thead><tbody>' +
+        ? '<div class="tabel-wrap"><table class="tabel"><thead><tr><th>Tanggal</th><th>Pemasok</th><th>Plat</th><th>Tukang Timbang</th><th class="num">Netto</th><th class="num">Nilai kotor</th><th class="num">Potongan</th><th class="num">Bersih</th><th>Status</th></tr></thead><tbody>' +
           rows.map(function (t) {
             return '<tr><td data-label="Tanggal">' + esc(t.tanggal) + '</td><td data-label="Pemasok"><b>' + esc(t.pemasok) + '</b></td><td data-label="Plat">' + esc(t.plat || '-') + '</td>' +
+              '<td data-label="Tukang Timbang">' + esc(t.pekerja || '-') + '</td>' +
               '<td class="num" data-label="Netto"><b>' + kg(t.netto) + '</b></td><td class="num" data-label="Nilai kotor">' + rp(t.total_kotor) + '</td>' +
               '<td class="num" data-label="Potongan">' + rp(t.potongan) + '</td><td class="num" data-label="Bersih"><b>' + rp(t.total_bersih) + '</b></td>' +
               '<td data-label="Status"><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span></td></tr>';
@@ -391,7 +400,7 @@
       return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Laporan</h1><p class="muted">Rekap tonase, nilai pembelian, dan ekspor Excel (CSV).</p></div></div>' +
         '<form class="kartu filter" data-form="filter-lap"><label>Dari<input type="date" name="dari" value="' + esc(dari) + '"></label>' +
         '<label>Sampai<input type="date" name="sampai" value="' + esc(sampai) + '"></label>' +
-        '<label class="cari">Cari pemasok atau plat<input name="q" value="' + esc(cari) + '" placeholder="Ketik nama atau plat..."></label>' +
+        '<label class="cari">Cari pemasok, plat, atau petugas<input name="q" value="' + esc(cari) + '" placeholder="Ketik nama, plat, atau tukang timbang..."></label>' +
         '<button class="btn main" type="submit">Terapkan</button>' +
         '<button class="btn" data-act="csv" type="button">' + ico('download') + 'Unduh CSV</button></form>' +
         kpi([
@@ -423,22 +432,44 @@
 
   HAL.pengguna = function () {
     return baca('pengguna.list', {}).then(function (list) {
-      var form = '<form class="kartu form" data-form="pengguna" novalidate>' +
-        '<div class="form-head">' + ico('pengguna') + '<h2>Tambah pengguna</h2></div>' +
-        '<div class="grid2"><div class="field"><label for="u-nama">Nama</label><input id="u-nama" name="nama" placeholder="Nama petugas" required></div>' +
-        '<div class="field"><label for="u-user">Username</label><input id="u-user" name="username" autocomplete="off" placeholder="tanpa spasi" required></div></div>' +
-        '<div class="grid2"><div class="field"><label for="u-peran">Peran</label><select id="u-peran" name="peran"><option value="pekerja">Pekerja timbangan</option><option value="toke">Toke (admin)</option></select></div>' +
-        '<div class="field"><label for="u-pin">PIN (4 sampai 6 angka)</label><input id="u-pin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" required></div></div>' +
-        '<button class="btn main" type="submit">' + ico('plus') + 'Simpan pengguna</button></form>';
-      var daftar = list.length ? '<ul class="daftar">' + list.map(function (u) {
+      var menunggu = list.filter(function (u) { return u.aktif === 'MENUNGGU'; });
+      var lain = list.filter(function (u) { return u.aktif !== 'MENUNGGU'; });
+
+      var blokMenunggu = menunggu.length
+        ? bagianHead('Menunggu persetujuan', menunggu.length) + '<ul class="daftar">' + menunggu.map(function (u) {
+            return '<li class="kartu baris"><div><b>' + esc(u.nama) + '</b>' +
+              '<div class="meta-sub"><span>@' + esc(u.username) + '</span><span>·</span><span>Calon Tukang Timbang</span></div></div>' +
+              '<div class="aksi"><span class="badge st-menunggu">Menunggu</span>' +
+              '<button class="btn main sm" data-act="setujui" type="button" data-id="' + esc(u.id) + '" data-nama="' + esc(u.nama) + '" data-username="' + esc(u.username) + '" data-peran="' + esc(u.peran) + '">Setujui</button>' +
+              '<button class="btn sm bahaya" data-act="tolak" type="button" data-id="' + esc(u.id) + '" data-nama="' + esc(u.nama) + '">Tolak</button></div></li>';
+          }).join('') + '</ul>'
+        : '';
+
+      var form = '<form class="kartu form" id="form-pengguna" data-form="pengguna" novalidate>' +
+        '<div class="form-head">' + ico('pengguna') + '<h2 id="u-judul">Tambah Tukang Timbang / Pengguna</h2></div>' +
+        '<div class="edit-bar" id="u-edit-bar" hidden><span id="u-edit-lbl">Mode edit akun</span>' +
+        '<button class="btn sm" data-act="batal-edit-user" type="button">Batal Edit</button></div>' +
+        '<input type="hidden" id="u-id" name="id" value="">' +
+        '<input type="hidden" id="u-aktif" name="aktif" value="YA">' +
+        '<div class="grid2"><div class="field"><label for="u-nama">Nama lengkap</label><input id="u-nama" name="nama" placeholder="Nama petugas" required></div>' +
+        '<div class="field"><label for="u-user">Username (tanpa spasi)</label><input id="u-user" name="username" autocomplete="off" placeholder="contoh: budi_timbang" required></div></div>' +
+        '<div class="grid2"><div class="field"><label for="u-peran">Peran</label><select id="u-peran" name="peran"><option value="pekerja">Tukang Timbang</option><option value="toke">Toke (Admin)</option></select></div>' +
+        '<div class="field"><label for="u-pin" id="u-pin-lbl">PIN (4 sampai 6 angka)</label><input id="u-pin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" required></div></div>' +
+        '<div class="form-aksi"><button class="btn main" id="u-submit" type="submit">' + ico('plus') + 'Simpan akun</button></div></form>';
+
+      var daftar = lain.length ? '<ul class="daftar">' + lain.map(function (u) {
         var aktif = u.aktif !== 'TIDAK';
-        return '<li class="kartu baris"><div><b>' + esc(u.nama) + '</b>' +
-          '<div class="meta-sub"><span>@' + esc(u.username) + '</span><span>·</span><span>' + (u.peran === 'toke' ? 'Toke (Admin)' : 'Pekerja timbangan') + '</span></div></div>' +
+        var adalahSaya = S.me && S.me.id === u.id;
+        return '<li class="kartu baris"><div><b>' + esc(u.nama) + (adalahSaya ? ' <small>(Anda)</small>' : '') + '</b>' +
+          '<div class="meta-sub"><span>@' + esc(u.username) + '</span><span>·</span><span>' + (u.peran === 'toke' ? 'Toke (Admin)' : 'Tukang Timbang') + '</span></div></div>' +
           '<div class="aksi"><span class="badge ' + (aktif ? 'st-selesai' : 'st-batal') + '">' + (aktif ? 'Aktif' : 'Nonaktif') + '</span>' +
-          '<button class="btn sm' + (aktif ? ' bahaya' : '') + '" data-act="aktif" type="button" data-id="' + esc(u.id) + '" data-nama="' + esc(u.nama) + '" data-username="' + esc(u.username) + '" data-peran="' + esc(u.peran) + '" data-aktif="' + (aktif ? 'YA' : 'TIDAK') + '">' + (aktif ? 'Nonaktifkan' : 'Aktifkan') + '</button></div></li>';
-      }).join('') + '</ul>' : kosongBox('Belum ada pengguna terdaftar.');
-      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Pengguna</h1><p class="muted">Atur akun Toke dan Pekerja timbangan.</p></div></div>' +
-        form + bagianHead('Daftar pengguna', list.length) + daftar + '</section>';
+          '<button class="btn sm" data-act="edit-user" type="button" data-id="' + esc(u.id) + '" data-nama="' + esc(u.nama) + '" data-username="' + esc(u.username) + '" data-peran="' + esc(u.peran) + '" data-aktif="' + (aktif ? 'YA' : 'TIDAK') + '">Edit / PIN</button>' +
+          (adalahSaya ? '' : '<button class="btn sm' + (aktif ? ' bahaya' : '') + '" data-act="aktif" type="button" data-id="' + esc(u.id) + '" data-nama="' + esc(u.nama) + '" data-username="' + esc(u.username) + '" data-peran="' + esc(u.peran) + '" data-aktif="' + (aktif ? 'YA' : 'TIDAK') + '">' + (aktif ? 'Nonaktifkan' : 'Aktifkan') + '</button>') +
+          '</div></li>';
+      }).join('') + '</ul>' : kosongBox('Belum ada pengguna aktif.');
+
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Akun Pengguna</h1><p class="muted">Kelola akun Toke &amp; Tukang Timbang, setujui pendaftar baru, atau reset PIN.</p></div></div>' +
+        blokMenunggu + form + bagianHead('Daftar akun', lain.length) + daftar + '</section>';
     });
   };
 
@@ -458,7 +489,7 @@
     var desc = {
       laporan: 'Rekap tonase harian, grafik & unduh CSV',
       pemasok: 'Data petani & kebun pemasok sawit',
-      pengguna: 'Kelola akun pekerja timbangan & admin',
+      pengguna: 'Kelola akun Tukang Timbang, persetujuan & PIN',
       pengaturan: 'Ubah harga TBS per kilogram'
     };
     return Promise.resolve('<section class="hal"><div class="judul"><div class="judul-teks"><h1>Menu Lainnya</h1><p class="muted">Pengelolaan laporan, data master, dan pengaturan.</p></div></div><ul class="daftar">' +
@@ -485,9 +516,9 @@
   function unduhCsv() {
     var rows = S.laporan || [];
     if (!rows.length) { toast('Tidak ada data untuk diunduh'); return; }
-    var kepala = ['Tanggal', 'Jam', 'Pemasok', 'Plat', 'Netto (kg)', 'Nilai kotor', 'Potongan', 'Bersih', 'Status'];
+    var kepala = ['Tanggal', 'Jam', 'Pemasok', 'Plat', 'Tukang Timbang', 'Netto (kg)', 'Nilai kotor', 'Potongan', 'Bersih', 'Status'];
     var baris = rows.map(function (t) {
-      return [t.tanggal, t.jam, t.pemasok, t.plat, t.netto, t.total_kotor, t.potongan, t.total_bersih, t.status].map(function (v) {
+      return [t.tanggal, t.jam, t.pemasok, t.plat, t.pekerja || '-', t.netto, t.total_kotor, t.potongan, t.total_bersih, t.status].map(function (v) {
         return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
       }).join(';');
     });
@@ -512,6 +543,68 @@
       api('timbang.batal', { id: b.getAttribute('data-id') }).then(function () {
         toast('Timbangan dibatalkan'); segar();
       }).catch(function (e) { toast(e.message); });
+    },
+    'tab-auth': function (b) {
+      var tab = b.getAttribute('data-tab');
+      var masuk = tab !== 'daftar';
+      document.querySelectorAll('.auth-tab').forEach(function (el) {
+        var aktif = el.getAttribute('data-tab') === tab;
+        el.classList.toggle('aktif', aktif);
+        el.setAttribute('aria-selected', aktif ? 'true' : 'false');
+      });
+      $('#pane-masuk').hidden = !masuk;
+      $('#pane-daftar').hidden = masuk;
+      tampilErr($('#l-err'), '');
+      tampilErr($('#r-err'), '');
+      var rok = $('#r-ok');
+      if (rok) { rok.textContent = ''; rok.hidden = true; }
+    },
+    setujui: function (b) {
+      b.disabled = true;
+      api('pengguna.save', {
+        id: b.getAttribute('data-id'), nama: b.getAttribute('data-nama'),
+        username: b.getAttribute('data-username'), peran: b.getAttribute('data-peran') || 'pekerja',
+        aktif: 'YA'
+      }).then(function () { toast('Akun Tukang Timbang disetujui'); segar(); })
+        .catch(function (e) { b.disabled = false; toast(e.message); });
+    },
+    tolak: function (b) {
+      var nama = b.getAttribute('data-nama') || 'pendaftar ini';
+      if (!window.confirm('Tolak dan hapus pendaftaran ' + nama + '?')) return;
+      b.disabled = true;
+      api('pengguna.tolak', { id: b.getAttribute('data-id') })
+        .then(function () { toast('Pendaftaran ditolak'); segar(); })
+        .catch(function (e) { b.disabled = false; toast(e.message); });
+    },
+    'edit-user': function (b) {
+      var f = $('#form-pengguna');
+      if (!f) return;
+      $('#u-id').value = b.getAttribute('data-id') || '';
+      $('#u-aktif').value = b.getAttribute('data-aktif') || 'YA';
+      $('#u-nama').value = b.getAttribute('data-nama') || '';
+      $('#u-user').value = b.getAttribute('data-username') || '';
+      $('#u-peran').value = b.getAttribute('data-peran') || 'pekerja';
+      $('#u-pin').value = '';
+      $('#u-pin').required = false;
+      $('#u-pin-lbl').textContent = 'PIN baru (kosongkan jika tidak ganti PIN)';
+      $('#u-judul').textContent = 'Edit Akun / Reset PIN';
+      $('#u-edit-lbl').textContent = 'Sedang mengedit @' + (b.getAttribute('data-username') || '');
+      $('#u-edit-bar').hidden = false;
+      $('#u-submit').textContent = 'Simpan perubahan';
+      f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('#u-nama').focus();
+    },
+    'batal-edit-user': function () {
+      var f = $('#form-pengguna');
+      if (!f) return;
+      f.reset();
+      $('#u-id').value = '';
+      $('#u-aktif').value = 'YA';
+      $('#u-pin').required = true;
+      $('#u-pin-lbl').textContent = 'PIN (4 sampai 6 angka)';
+      $('#u-judul').textContent = 'Tambah Tukang Timbang / Pengguna';
+      $('#u-edit-bar').hidden = true;
+      $('#u-submit').innerHTML = ico('plus') + 'Simpan akun';
     },
     aktif: function (b) {
       var aktifSekarang = b.getAttribute('data-aktif') === 'YA';
@@ -547,6 +640,27 @@
         });
       }, function (e) { tampilErr(el, e.message); });
     },
+    daftar: function (f) {
+      var el = $('#r-err'), ok = $('#r-ok');
+      tampilErr(el, '');
+      ok.textContent = ''; ok.hidden = true;
+      var o = formObj(f);
+      var nama = String(o.nama || '').trim();
+      var uname = String(o.username || '').trim().toLowerCase();
+      var pin = String(o.pin || '');
+      if (!nama) return tampilErr(el, 'Nama lengkap wajib diisi.');
+      if (!/^[a-z0-9._-]{3,24}$/.test(uname)) return tampilErr(el, 'Username harus 3–24 karakter tanpa spasi (huruf kecil, angka, titik, _ atau -).');
+      if (!/^\d{4,6}$/.test(pin)) return tampilErr(el, 'PIN harus 4 sampai 6 angka.');
+      if (pin !== String(o.pin2 || '')) return tampilErr(el, 'Ulangi PIN tidak cocok.');
+      kirim(f, function () {
+        return api('auth.register', { nama: nama, username: uname, pin: pin }).then(function () {
+          f.reset();
+          ok.textContent = 'Pendaftaran berhasil dikirim untuk @' + uname + '! Hubungi Toke untuk menyetujui akun Anda, lalu masuk di tab Masuk.';
+          ok.hidden = false;
+          toast('Pendaftaran dikirim ke Toke');
+        });
+      }, function (e) { tampilErr(el, e.message); });
+    },
     jadwal: function (f) {
       kirim(f, function () {
         return api('jadwal.save', formObj(f)).then(function () { toast('Jadwal disimpan'); segar(); });
@@ -577,8 +691,13 @@
       });
     },
     pengguna: function (f) {
+      var o = formObj(f);
+      var sedangEdit = !!o.id;
       kirim(f, function () {
-        return api('pengguna.save', formObj(f)).then(function () { toast('Pengguna disimpan'); f.reset(); segar(); });
+        return api('pengguna.save', o).then(function () {
+          toast(sedangEdit ? 'Perubahan akun disimpan' : 'Akun pengguna disimpan');
+          segar();
+        });
       });
     },
     pengaturan: function (f) {

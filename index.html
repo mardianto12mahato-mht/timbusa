@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261215-3">
+  <link rel="stylesheet" href="css/style.css?v=20261215-4">
 </head>
 <body>
   <a class="lewati" href="#isi">Lewati ke konten</a>
@@ -31,23 +31,61 @@
           </div>
         </div>
 
-        <div class="login-intro">
-          <h1>Selamat datang</h1>
-          <p class="muted">Masuk menggunakan akun dan PIN Anda untuk mulai mencatat timbangan.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Pilihan akses akun">
+          <button class="auth-tab aktif" type="button" role="tab" aria-selected="true" data-act="tab-auth" data-tab="masuk">Masuk</button>
+          <button class="auth-tab" type="button" role="tab" aria-selected="false" data-act="tab-auth" data-tab="daftar">Daftar Tukang Timbang</button>
         </div>
 
-        <form data-form="login" novalidate>
-          <div class="field">
-            <label for="l-user">Username</label>
-            <input id="l-user" name="username" autocomplete="username" placeholder="Masukkan username" required>
+        <div id="pane-masuk">
+          <div class="login-intro">
+            <h1>Selamat datang</h1>
+            <p class="muted">Masuk menggunakan akun Toke atau Tukang Timbang Anda.</p>
           </div>
-          <div class="field">
-            <label for="l-pin">PIN</label>
-            <input id="l-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="4 sampai 6 angka" required>
+
+          <form data-form="login" novalidate>
+            <div class="field">
+              <label for="l-user">Username</label>
+              <input id="l-user" name="username" autocomplete="username" placeholder="Masukkan username" required>
+            </div>
+            <div class="field">
+              <label for="l-pin">PIN</label>
+              <input id="l-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="4 sampai 6 angka" required>
+            </div>
+            <p class="err" id="l-err" role="alert" hidden></p>
+            <button class="btn main besar" type="submit">Masuk ke Aplikasi</button>
+          </form>
+        </div>
+
+        <div id="pane-daftar" hidden>
+          <div class="login-intro">
+            <h1>Daftar Tukang Timbang</h1>
+            <p class="muted">Buat akun petugas timbangan baru. Akun aktif setelah disetujui Toke.</p>
           </div>
-          <p class="err" id="l-err" role="alert" hidden></p>
-          <button class="btn main besar" type="submit">Masuk ke Aplikasi</button>
-        </form>
+
+          <form data-form="daftar" novalidate>
+            <div class="field">
+              <label for="r-nama">Nama lengkap</label>
+              <input id="r-nama" name="nama" autocomplete="name" placeholder="Contoh: Budi Santoso" required>
+            </div>
+            <div class="field">
+              <label for="r-user">Username (tanpa spasi)</label>
+              <input id="r-user" name="username" autocomplete="username" placeholder="Contoh: budi_timbang" required>
+            </div>
+            <div class="grid2">
+              <div class="field">
+                <label for="r-pin">PIN (4–6 angka)</label>
+                <input id="r-pin" name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••" required>
+              </div>
+              <div class="field">
+                <label for="r-pin2">Ulangi PIN</label>
+                <input id="r-pin2" name="pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••" required>
+              </div>
+            </div>
+            <p class="err" id="r-err" role="alert" hidden></p>
+            <p class="ok-box" id="r-ok" role="status" hidden></p>
+            <button class="btn main besar" type="submit">Kirim Pendaftaran</button>
+          </form>
+        </div>
       </div>
       <p class="login-foot">TIMBUSA · Pencatatan Timbangan, Jadwal &amp; Pinjaman Petani</p>
     </div>
@@ -86,7 +124,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/config.js?v=20261215-3"></script>
-  <script src="js/app.js?v=20261215-3"></script>
+  <script src="js/config.js?v=20261215-4"></script>
+  <script src="js/app.js?v=20261215-4"></script>
 </body>
 </html>

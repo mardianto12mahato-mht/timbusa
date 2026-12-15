@@ -39,7 +39,7 @@
     brand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c2.5-7.5 8.5-11 16-11-1 7.5-5.5 13-14 14z" fill="rgba(245,158,11,.35)" stroke="#FBBF24"/><path d="M4 20h16" stroke="#FFFFFF" stroke-width="2.2"/></svg>'
   };
 
-  var S = { token: '', me: null, cache: {}, seq: 0, laporan: [], timbangMap: {}, pemasokMap: {}, usaha: { nama: 'TIMBUSA', alamat: '' }, notaAktif: null };
+  var S = { token: '', me: null, cache: {}, seq: 0, laporan: [], timbangMap: {}, pemasokMap: {}, usaha: { nama: 'TIMBUSA', alamat: '' }, notaAktif: null, installPrompt: null };
   try {
     S.token = sessionStorage.getItem('tb_token') || '';
     S.me = JSON.parse(sessionStorage.getItem('tb_me') || 'null');
@@ -844,6 +844,23 @@
       }
       window.open(urlWaNota(t), '_blank', 'noopener');
     },
+    'install-pwa': function () {
+      if (!S.installPrompt) {
+        toast('Buka menu browser (⋮) lalu pilih "Tambahkan ke Layar Utama".');
+        return;
+      }
+      var p = S.installPrompt;
+      S.installPrompt = null;
+      p.prompt();
+      p.userChoice.then(function (res) {
+        if (res && res.outcome === 'accepted') {
+          var b1 = $('#btn-install-top'), b2 = $('#btn-install-login');
+          if (b1) b1.hidden = true;
+          if (b2) b2.hidden = true;
+          toast('TIMBUSA dipasang di perangkat Anda');
+        }
+      }).catch(function () { });
+    },
     segar: function () { toast('Menyegarkan data...'); segar(); },
     csv: function () { unduhCsv(); },
     tema: function () {
@@ -998,6 +1015,24 @@
     $('#netto').textContent = (o.bruto && o.tara && n > 0) ? kg(n) : '0 kg';
   });
   window.addEventListener('hashchange', function () { go(false); });
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    S.installPrompt = e;
+    var b1 = $('#btn-install-top'), b2 = $('#btn-install-login');
+    if (b1) b1.hidden = false;
+    if (b2) b2.hidden = false;
+  });
+  window.addEventListener('appinstalled', function () {
+    S.installPrompt = null;
+    var b1 = $('#btn-install-top'), b2 = $('#btn-install-login');
+    if (b1) b1.hidden = true;
+    if (b2) b2.hidden = true;
+  });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () { });
+    });
+  }
 
   // ---------- start
   (function init() {

@@ -32,14 +32,19 @@
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
     inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    printer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     brand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c2.5-7.5 8.5-11 16-11-1 7.5-5.5 13-14 14z" fill="rgba(245,158,11,.35)" stroke="#FBBF24"/><path d="M4 20h16" stroke="#FFFFFF" stroke-width="2.2"/></svg>'
   };
 
-  var S = { token: '', me: null, cache: {}, seq: 0, laporan: [] };
+  var S = { token: '', me: null, cache: {}, seq: 0, laporan: [], timbangMap: {}, pemasokMap: {}, usaha: { nama: 'TIMBUSA', alamat: '' }, notaAktif: null };
   try {
     S.token = sessionStorage.getItem('tb_token') || '';
     S.me = JSON.parse(sessionStorage.getItem('tb_me') || 'null');
-  } catch (e) { /* sessionStorage tidak tersedia */ }
+    var uSaved = JSON.parse(localStorage.getItem('tb_usaha') || 'null');
+    if (uSaved && uSaved.nama) S.usaha = uSaved;
+  } catch (e) { /* storage tidak tersedia */ }
 
   // ---------- util
   function $(s, r) { return (r || document).querySelector(s); }
@@ -201,11 +206,138 @@
 
   function segar() { S.cache = {}; go(true); }
 
+  function simpanUsaha(nama, alamat) {
+    S.usaha = { nama: String(nama || 'TIMBUSA').trim() || 'TIMBUSA', alamat: String(alamat || '').trim() };
+    try { localStorage.setItem('tb_usaha', JSON.stringify(S.usaha)); } catch (e) { }
+  }
+
+  function formatWaNomor(raw) {
+    var d = String(raw || '').replace(/\D/g, '');
+    if (d.length < 9) return '';
+    if (d.indexOf('0') === 0) return '62' + d.slice(1);
+    if (d.indexOf('8') === 0) return '62' + d;
+    return d;
+  }
+
+  function cariKontak(t) {
+    if (t.kontak) return t.kontak;
+    var p = S.pemasokMap[t.pemasok_id];
+    return p ? (p.kontak || '') : '';
+  }
+
+  function teksNotaWa(t) {
+    var toke = S.me && S.me.peran === 'toke' && t.total_kotor !== undefined;
+    var usaha = (S.usaha && S.usaha.nama) || 'TIMBUSA';
+    var alamat = (S.usaha && S.usaha.alamat) || '';
+    var baris = [
+      '*' + usaha.toUpperCase() + '*'
+    ];
+    if (alamat) baris.push(alamat);
+    baris.push(toke ? '_NOTA PEMBELIAN TBS SAWIT_' : '_SLIP TIMBANGAN TBS SAWIT_');
+    baris.push('--------------------------------');
+    baris.push('No. Nota : ' + t.id);
+    baris.push('Tanggal  : ' + t.tanggal + ' ' + (t.jam || ''));
+    baris.push('Pemasok  : *' + t.pemasok + '*');
+    if (t.kebun) baris.push('Kebun    : ' + t.kebun);
+    baris.push('Plat     : ' + (t.plat || '-'));
+    if (t.pekerja && t.pekerja !== '-') baris.push('Petugas  : ' + t.pekerja);
+    baris.push('--------------------------------');
+    baris.push('Bruto    : ' + kg(t.bruto));
+    baris.push('Tara     : ' + kg(t.tara));
+    baris.push('*Netto   : ' + kg(t.netto) + '*');
+    if (toke) {
+      baris.push('--------------------------------');
+      if (t.harga_kg) baris.push('Harga/kg : ' + rp(t.harga_kg));
+      baris.push('Nilai    : ' + rp(t.total_kotor));
+      if (Number(t.potongan) > 0) baris.push('Potongan : -' + rp(t.potongan));
+      baris.push('*TOTAL BERSIH : ' + rp(t.total_bersih) + '*');
+    }
+    if (t.catatan) {
+      baris.push('--------------------------------');
+      baris.push('Catatan  : ' + t.catatan);
+    }
+    baris.push('--------------------------------');
+    baris.push('_Nota elektronik sah dicatat melalui ' + usaha + '._');
+    return baris.join('\n');
+  }
+
+  function urlWaNota(t) {
+    var nomor = formatWaNomor(cariKontak(t));
+    var pesan = encodeURIComponent(teksNotaWa(t));
+    return nomor ? ('https://wa.me/' + nomor + '?text=' + pesan) : ('https://wa.me/?text=' + pesan);
+  }
+
+  function bukaNota(id) {
+    var t = S.timbangMap[id];
+    if (!t) { toast('Data timbangan tidak ditemukan.'); return; }
+    S.notaAktif = t;
+    var toke = S.me && S.me.peran === 'toke' && t.total_kotor !== undefined;
+    var usaha = (S.usaha && S.usaha.nama) || 'TIMBUSA';
+    var alamat = (S.usaha && S.usaha.alamat) || '';
+    var nomor = formatWaNomor(cariKontak(t));
+
+    var barisUang = toke
+      ? '<hr class="nota-garis">' +
+        '<div class="nota-baris-list">' +
+        (t.harga_kg ? '<div class="nota-row"><span>Harga per kg</span><b>' + rp(t.harga_kg) + '</b></div>' : '') +
+        '<div class="nota-row"><span>Nilai kotor</span><b>' + rp(t.total_kotor) + '</b></div>' +
+        '<div class="nota-row"><span>Potongan pinjaman</span><b>' + (Number(t.potongan) > 0 ? '-' + rp(t.potongan) : 'Rp 0') + '</b></div>' +
+        '</div>' +
+        '<div class="nota-total"><span>Total Bersih</span><b>' + rp(t.total_bersih) + '</b></div>'
+      : '<div class="nota-total"><span>Berat Netto</span><b>' + kg(t.netto) + '</b></div>';
+
+    $('#nota-isi').innerHTML =
+      '<div class="nota-kertas">' +
+        '<div class="nota-kop">' +
+          '<h3>' + esc(usaha) + '</h3>' +
+          (alamat ? '<p>' + esc(alamat) + '</p>' : '') +
+          '<span class="nota-jenis">' + (toke ? 'Nota Pembelian TBS' : 'Slip Timbangan TBS') + '</span>' +
+        '</div>' +
+        '<div class="nota-baris-list">' +
+          '<div class="nota-row"><span>No. Nota</span><b>' + esc(t.id) + '</b></div>' +
+          '<div class="nota-row"><span>Tanggal / Jam</span><b>' + esc(t.tanggal) + ' · ' + esc(t.jam || '-') + '</b></div>' +
+          '<div class="nota-row"><span>Pemasok</span><b>' + esc(t.pemasok) + '</b></div>' +
+          (t.kebun ? '<div class="nota-row"><span>Kebun / Asal</span><b>' + esc(t.kebun) + '</b></div>' : '') +
+          '<div class="nota-row"><span>Plat Kendaraan</span><b>' + esc(t.plat || '-') + '</b></div>' +
+          (t.pekerja && t.pekerja !== '-' ? '<div class="nota-row"><span>Tukang Timbang</span><b>' + esc(t.pekerja) + '</b></div>' : '') +
+        '</div>' +
+        '<hr class="nota-garis">' +
+        '<div class="nota-baris-list">' +
+          '<div class="nota-row"><span>Berat Bruto</span><b>' + kg(t.bruto) + '</b></div>' +
+          '<div class="nota-row"><span>Berat Tara</span><b>' + kg(t.tara) + '</b></div>' +
+          '<div class="nota-row"><span>Berat Netto</span><strong>' + kg(t.netto) + '</strong></div>' +
+        '</div>' +
+        barisUang +
+        (t.catatan ? '<div class="nota-baris-list"><div class="nota-row"><span>Catatan</span><b>' + esc(t.catatan) + '</b></div></div>' : '') +
+        '<div class="nota-catatan">Dokumen elektronik sah dicatat pada ' + esc(t.tanggal) + ' via ' + esc(usaha) + '.' +
+          (nomor ? '' : '<br>Info: Nomor WA pemasok belum diisi di menu Pemasok (tetap bisa pilih kontak langsung di WA).') +
+        '</div>' +
+      '</div>';
+
+    $('#nota-aksi').innerHTML =
+      '<a class="btn wa" href="' + esc(urlWaNota(t)) + '" target="_blank" rel="noopener">' + ico('wa') + 'Kirim ke WhatsApp</a>' +
+      '<button class="btn main" data-act="cetak-nota" type="button">' + ico('printer') + 'Cetak / PDF</button>' +
+      '<button class="btn" data-act="salin-nota" type="button">' + ico('copy') + 'Salin Teks</button>';
+
+    $('#modal-nota').hidden = false;
+  }
+
+  function tutupNota() {
+    $('#modal-nota').hidden = true;
+    S.notaAktif = null;
+  }
+
   function mulai() {
     $('#login').hidden = true; $('#app').hidden = false;
     $('#who').textContent = S.me.nama + ' · ' + (S.me.peran === 'toke' ? 'Toke' : 'Tukang Timbang');
     var av = $('#avatar');
     if (av) av.textContent = inisial(S.me.nama);
+    baca('auth.boot', {}).then(function (b) {
+      if (b && b.nama_usaha) simpanUsaha(b.nama_usaha, b.alamat_usaha || '');
+    }).catch(function () { });
+    baca('pemasok.list', {}).then(function (list) {
+      (list || []).forEach(function (p) { S.pemasokMap[p.id] = p; });
+    }).catch(function () { });
     if (!location.hash) location.hash = '#/beranda';
     go();
   }
@@ -244,19 +376,25 @@
   function listTimbang(list, toke) {
     if (!list.length) return kosongBox('Belum ada data timbangan.');
     return '<ul class="daftar">' + list.map(function (t) {
+      S.timbangMap[t.id] = t;
       var detail = toke && t.status !== 'batal'
         ? '<div class="rincian-uang">Kotor ' + rp(t.total_kotor) + ' · Potongan ' + rp(t.potongan) + ' · Bersih <strong>' + rp(t.total_bersih) + '</strong></div>' : '';
+      var tombolNota = t.status !== 'batal'
+        ? '<button class="btn sm wa" data-act="wa-nota" data-id="' + esc(t.id) + '" type="button">' + ico('wa') + 'WA</button>' +
+          '<button class="btn sm" data-act="buka-nota" data-id="' + esc(t.id) + '" type="button">' + ico('printer') + 'Nota</button>'
+        : '';
       var aksi = toke && t.status === 'aktif'
         ? '<button class="btn sm bahaya" data-act="batal" data-id="' + esc(t.id) + '" type="button">Batalkan</button>' : '';
       var petugas = t.pekerja && t.pekerja !== '-'
         ? '<span class="petugas-chip">Petugas: ' + esc(t.pekerja) + '</span>' : '';
       return '<li class="kartu baris"><div><b>' + esc(t.pemasok) + '</b>' +
         '<div class="meta-sub"><span>' + esc(t.jam) + '</span><span>·</span><span>Plat ' + esc(t.plat || '-') + '</span>' + petugas + '</div>' + detail + '</div>' +
-        '<div class="aksi"><b class="netto-kecil">' + kg(t.netto) + '</b><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span>' + aksi + '</div></li>';
+        '<div class="aksi"><b class="netto-kecil">' + kg(t.netto) + '</b><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span>' + tombolNota + aksi + '</div></li>';
     }).join('') + '</ul>';
   }
 
   function opsiPemasok(list, pilih) {
+    (list || []).forEach(function (p) { S.pemasokMap[p.id] = p; });
     return '<option value="">— pilih pemasok —</option>' + list.map(function (p) {
       return '<option value="' + esc(p.id) + '"' + (p.id === pilih ? ' selected' : '') + '>' + esc(p.nama) + '</option>';
     }).join('');
@@ -388,13 +526,19 @@
           }).join('') + '</svg></div></div>'
         : kosongBox('Tidak ada data grafik pada rentang tanggal ini.');
       var tabel = rows.length
-        ? '<div class="tabel-wrap"><table class="tabel"><thead><tr><th>Tanggal</th><th>Pemasok</th><th>Plat</th><th>Tukang Timbang</th><th class="num">Netto</th><th class="num">Nilai kotor</th><th class="num">Potongan</th><th class="num">Bersih</th><th>Status</th></tr></thead><tbody>' +
+        ? '<div class="tabel-wrap"><table class="tabel"><thead><tr><th>Tanggal</th><th>Pemasok</th><th>Plat</th><th>Tukang Timbang</th><th class="num">Netto</th><th class="num">Nilai kotor</th><th class="num">Potongan</th><th class="num">Bersih</th><th>Status</th><th>Nota</th></tr></thead><tbody>' +
           rows.map(function (t) {
+            S.timbangMap[t.id] = t;
+            var aksiNota = t.status !== 'batal'
+              ? '<div class="aksi"><button class="btn sm wa" data-act="wa-nota" data-id="' + esc(t.id) + '" type="button">WA</button>' +
+                '<button class="btn sm" data-act="buka-nota" data-id="' + esc(t.id) + '" type="button">PDF</button></div>'
+              : '-';
             return '<tr><td data-label="Tanggal">' + esc(t.tanggal) + '</td><td data-label="Pemasok"><b>' + esc(t.pemasok) + '</b></td><td data-label="Plat">' + esc(t.plat || '-') + '</td>' +
               '<td data-label="Tukang Timbang">' + esc(t.pekerja || '-') + '</td>' +
               '<td class="num" data-label="Netto"><b>' + kg(t.netto) + '</b></td><td class="num" data-label="Nilai kotor">' + rp(t.total_kotor) + '</td>' +
               '<td class="num" data-label="Potongan">' + rp(t.potongan) + '</td><td class="num" data-label="Bersih"><b>' + rp(t.total_bersih) + '</b></td>' +
-              '<td data-label="Status"><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span></td></tr>';
+              '<td data-label="Status"><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span></td>' +
+              '<td data-label="Nota">' + aksiNota + '</td></tr>';
           }).join('') + '</tbody></table></div>'
         : kosongBox('Tidak ada rincian timbangan yang cocok.');
       return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Laporan</h1><p class="muted">Rekap tonase, nilai pembelian, dan ekspor Excel (CSV).</p></div></div>' +
@@ -415,6 +559,7 @@
 
   HAL.pemasok = function () {
     return baca('pemasok.list', {}).then(function (list) {
+      (list || []).forEach(function (p) { S.pemasokMap[p.id] = p; });
       var form = '<form class="kartu form" data-form="pemasok" novalidate>' +
         '<div class="form-head">' + ico('pemasok') + '<h2>Tambah pemasok baru</h2></div>' +
         '<div class="grid2"><div class="field"><label for="m-nama">Nama pemasok / petani</label><input id="m-nama" name="nama" placeholder="Nama lengkap" required></div>' +
@@ -475,12 +620,15 @@
 
   HAL.pengaturan = function () {
     return baca('pengaturan.get', {}).then(function (s) {
-      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Pengaturan</h1><p class="muted">Atur harga beli buah sawit per kilogram.</p></div></div>' +
+      if (s && s.nama_usaha) simpanUsaha(s.nama_usaha, s.alamat_usaha || '');
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Pengaturan</h1><p class="muted">Atur harga beli buah sawit dan identitas RAM untuk kop Nota WA &amp; PDF.</p></div></div>' +
         '<form class="kartu form" data-form="pengaturan" novalidate>' +
-        '<div class="form-head">' + ico('pengaturan') + '<h2>Harga timbangan</h2></div>' +
+        '<div class="form-head">' + ico('pengaturan') + '<h2>Harga &amp; Identitas Lapak / RAM</h2></div>' +
         '<div class="field"><label for="s-harga">Harga per kg (Rp)</label><input id="s-harga" name="harga_kg" inputmode="numeric" value="' + esc(s.harga_kg) + '" required></div>' +
-        '<p class="muted" style="margin:0">Harga ini berlaku untuk timbangan baru yang disimpan sesudah perubahan.</p>' +
-        '<button class="btn main" type="submit">Simpan harga</button></form></section>';
+        '<div class="grid2"><div class="field"><label for="s-usaha">Nama RAM / Lapak (tampil di Nota)</label><input id="s-usaha" name="nama_usaha" value="' + esc(s.nama_usaha || S.usaha.nama || 'TIMBUSA') + '" placeholder="Contoh: RAM SAWIT MAKMUR"></div>' +
+        '<div class="field"><label for="s-alamat">Alamat / Nomor Kontak RAM</label><input id="s-alamat" name="alamat_usaha" value="' + esc(s.alamat_usaha || S.usaha.alamat || '') + '" placeholder="Contoh: Desa Mahato · WA 0812..."></div></div>' +
+        '<p class="muted" style="margin:0">Harga baru berlaku untuk timbangan yang disimpan sesudah perubahan.</p>' +
+        '<button class="btn main" type="submit">Simpan pengaturan</button></form></section>';
     });
   };
 
@@ -615,6 +763,35 @@
       }).then(function () { toast(aktifSekarang ? 'Pengguna dinonaktifkan' : 'Pengguna diaktifkan'); segar(); })
         .catch(function (e) { toast(e.message); });
     },
+    'buka-nota': function (b) {
+      bukaNota(b.getAttribute('data-id'));
+    },
+    'tutup-nota': function () {
+      tutupNota();
+    },
+    'cetak-nota': function () {
+      window.print();
+    },
+    'salin-nota': function () {
+      if (!S.notaAktif) return;
+      var teks = teksNotaWa(S.notaAktif);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(teks).then(function () { toast('Teks nota disalin'); }, function () { toast('Gagal menyalin otomatis'); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = teks; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('Teks nota disalin'); } catch (e) { toast('Gagal menyalin'); }
+        ta.remove();
+      }
+    },
+    'wa-nota': function (b) {
+      var t = S.timbangMap[b.getAttribute('data-id')];
+      if (!t) { toast('Data timbangan tidak ditemukan.'); return; }
+      if (!formatWaNomor(cariKontak(t))) {
+        toast('Nomor WA pemasok belum diisi — pilih kontak di WhatsApp');
+      }
+      window.open(urlWaNota(t), '_blank', 'noopener');
+    },
     segar: function () { toast('Menyegarkan data...'); segar(); },
     csv: function () { unduhCsv(); },
     tema: function () {
@@ -701,8 +878,13 @@
       });
     },
     pengaturan: function (f) {
+      var o = formObj(f);
       kirim(f, function () {
-        return api('pengaturan.save', formObj(f)).then(function () { toast('Harga disimpan'); segar(); });
+        return api('pengaturan.save', o).then(function () {
+          simpanUsaha(o.nama_usaha, o.alamat_usaha);
+          toast('Pengaturan disimpan');
+          segar();
+        });
       });
     },
     'filter-tgl': function (f) {
@@ -716,8 +898,12 @@
   };
 
   document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'modal-nota') { tutupNota(); return; }
     var b = e.target.closest('[data-act]');
     if (b && ACT[b.getAttribute('data-act')]) ACT[b.getAttribute('data-act')](b);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('#modal-nota').hidden) tutupNota();
   });
   document.addEventListener('submit', function (e) {
     var f = e.target.closest('form[data-form]');

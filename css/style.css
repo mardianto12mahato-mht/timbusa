@@ -209,6 +209,17 @@ a { color: var(--primary); }
   color: var(--danger);
 }
 
+.btn.wa {
+  background: #16A34A;
+  border-color: transparent;
+  color: #FFFFFF;
+}
+.btn.wa:hover {
+  background: #15803D;
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
 .btn.sm { min-height: 40px; padding: 6px 12px; font-size: 13.5px; }
 .btn.besar { min-height: 52px; width: 100%; font-size: 16px; font-weight: 700; }
 .btn[disabled] { opacity: .55; cursor: not-allowed; transform: none; }
@@ -980,6 +991,121 @@ li.kartu:hover, a.kartu:hover {
   .isi { grid-column: 2; padding: 24px 32px 44px; }
   .bawah { display: none; }
   .toast { bottom: 28px; }
+}
+
+/* ---------- modal nota & cetak PDF ---------- */
+.modal-latar {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(6, 24, 17, 0.62);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+.modal-kotak {
+  width: min(480px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: grid;
+  max-height: calc(100vh - 32px);
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.nota-area {
+  padding: 18px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.nota-kertas {
+  background: #FFFFFF;
+  color: #0F1F18;
+  border: 1px solid #D5E2DA;
+  border-radius: 14px;
+  padding: 20px 18px;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 31, 24, 0.06);
+}
+.nota-kop {
+  text-align: center;
+  border-bottom: 1.5px dashed #B8CEC1;
+  padding-bottom: 12px;
+}
+.nota-kop h3 { margin: 0; font-size: 18px; font-weight: 800; color: #064E3B; letter-spacing: .02em; }
+.nota-kop p { margin: 3px 0 0; font-size: 12.5px; color: #4A5E54; }
+.nota-jenis {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #E6F4EE;
+  color: #0D6E4E;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.nota-baris-list { display: grid; gap: 6px; font-size: 13.5px; }
+.nota-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.nota-row span { color: #4A5E54; }
+.nota-row b, .nota-row strong { text-align: right; font-variant-numeric: tabular-nums; color: #0F1F18; }
+.nota-garis { border: 0; border-top: 1px dashed #CBD5E1; margin: 4px 0; }
+.nota-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #E6F4EE;
+  color: #064E3B;
+}
+.nota-total span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.nota-total b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nota-catatan { font-size: 12px; color: #4A5E54; text-align: center; border-top: 1px dashed #CBD5E1; padding-top: 10px; }
+.modal-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.modal-aksi .btn { flex: 1 1 130px; }
+
+@media print {
+  body { background: #FFFFFF !important; }
+  #login, #app, #toast, .no-print { display: none !important; }
+  #modal-nota {
+    position: static !important;
+    display: block !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .modal-kotak {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .nota-area { padding: 0 !important; background: #FFFFFF !important; overflow: visible !important; }
+  .nota-kertas { border: 1px solid #94A3B8 !important; box-shadow: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

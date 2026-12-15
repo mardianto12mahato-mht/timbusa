@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261215-4">
+  <link rel="stylesheet" href="css/style.css?v=20261215-5">
 </head>
 <body>
   <a class="lewati" href="#isi">Lewati ke konten</a>
@@ -122,9 +122,20 @@
     <nav class="bawah" id="bottom" aria-label="Menu utama"></nav>
   </div>
 
+  <div id="modal-nota" class="modal-latar" role="dialog" aria-modal="true" aria-labelledby="nota-judul" hidden>
+    <div class="modal-kotak">
+      <div class="modal-head no-print">
+        <strong id="nota-judul">Pratinjau Nota Timbangan</strong>
+        <button class="btn sm" data-act="tutup-nota" type="button" aria-label="Tutup pratinjau nota">Tutup</button>
+      </div>
+      <div id="nota-isi" class="nota-area"></div>
+      <div class="modal-aksi no-print" id="nota-aksi"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/config.js?v=20261215-4"></script>
-  <script src="js/app.js?v=20261215-4"></script>
+  <script src="js/config.js?v=20261215-5"></script>
+  <script src="js/app.js?v=20261215-5"></script>
 </body>
 </html>

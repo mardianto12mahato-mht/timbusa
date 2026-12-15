@@ -499,9 +499,15 @@
     try { t = localStorage.getItem('tb_tema'); } catch (e) { }
     if (t) document.documentElement.setAttribute('data-theme', t);
 
+    if (!window.CONFIG) {
+      // config.js tidak terbaca: biasanya ada error sintaks atau berkas tidak ditemukan.
+      $('#login').hidden = false;
+      tampilErr($('#l-err'), 'js/config.js tidak terbaca. Buka Console (F12) untuk melihat baris error, lalu periksa isi config.js.');
+      return;
+    }
     if (!CFG.GAS_API_URL || /GANTI_DENGAN/.test(CFG.GAS_API_URL)) {
       $('#login').hidden = false;
-      tampilErr($('#l-err'), 'Alamat server belum diisi di js/config.js.');
+      tampilErr($('#l-err'), 'Alamat server belum diisi: ganti GANTI_DENGAN_ID_ANDA di js/config.js dengan URL /exec Anda.');
       return;
     }
     // Bangunkan server di latar agar permintaan pertama lebih cepat.

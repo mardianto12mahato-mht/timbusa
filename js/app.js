@@ -39,7 +39,8 @@
     brand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c2.5-7.5 8.5-11 16-11-1 7.5-5.5 13-14 14z" fill="rgba(245,158,11,.35)" stroke="#FBBF24"/><path d="M4 20h16" stroke="#FFFFFF" stroke-width="2.2"/></svg>'
   };
 
-  var S = { token: '', me: null, cache: {}, seq: 0, laporan: [], timbangMap: {}, pemasokMap: {}, usaha: { nama: 'TIMBUSA', alamat: '' }, notaAktif: null, installPrompt: null };
+  var S = { token: '', me: null, cache: {}, seq: 0, laporan: [], timbangMap: {}, pemasokMap: {}, usaha: { nama: 'TIMBUSA', alamat: '' }, notaAktif: null, rekapMeta: null, installPrompt: null };
+  var NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   try {
     S.token = sessionStorage.getItem('tb_token') || '';
     S.me = JSON.parse(sessionStorage.getItem('tb_me') || 'null');
@@ -59,8 +60,15 @@
   function kg(n) { return (Number(n) || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' kg'; }
   function p2(n) { return n < 10 ? '0' + n : '' + n; }
   function hariIni() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function jamIni() { var d = new Date(); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }
   function awalBulan() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-01'; }
+  function akhirBulan(y, m) { return new Date(Number(y), Number(m), 0).getDate(); }
   function tglPanjang(s) { return new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  function tglSingkat(s) {
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return s || '-';
+    var p = s.split('-');
+    return p[2] + ' ' + (NAMA_BULAN[Number(p[1]) - 1] || p[1]).slice(0, 3) + ' ' + p[0];
+  }
   function sapaan() {
     var j = new Date().getHours();
     if (j < 11) return 'Selamat pagi';
@@ -128,19 +136,109 @@
     });
   }
 
-  // Baca dengan cache SWR: tampilkan cache seketika, segarkan di latar bila basi.
+  // ---------- Cache SWR persisten (localStorage) + Batch API agar loading APK instan
+  var TTL_SEGAR = 45000;
+  var TTL_LOKAL = 300000;
+
+  function cacheStoreKey() { return 'tb_swr_v1_' + ((S.me && S.me.id) || 'anon'); }
+  function muatCacheLokal() {
+    try {
+      var raw = localStorage.getItem(cacheStoreKey());
+      if (!raw) return;
+      var obj = JSON.parse(raw), now = Date.now(), bersih = {};
+      Object.keys(obj || {}).forEach(function (k) {
+        if (obj[k] && now - obj[k].t < TTL_LOKAL) bersih[k] = obj[k];
+      });
+      S.cache = bersih;
+    } catch (e) { S.cache = {}; }
+  }
+  function tulisCacheLokal() {
+    try {
+      var keys = Object.keys(S.cache);
+      if (keys.length > 24) {
+        keys.sort(function (a, b) { return (S.cache[b].t || 0) - (S.cache[a].t || 0); });
+        keys.slice(24).forEach(function (k) { delete S.cache[k]; });
+      }
+      localStorage.setItem(cacheStoreKey(), JSON.stringify(S.cache));
+    } catch (e) { /* abaikan bila penuh */ }
+  }
+  function hapusCacheLokal() {
+    S.cache = {};
+    try { localStorage.removeItem(cacheStoreKey()); } catch (e) { }
+  }
+  function cKey(aksi, payload) { return aksi + '|' + JSON.stringify(payload || {}); }
+
   function baca(aksi, payload) {
-    var key = aksi + '|' + JSON.stringify(payload || {}), c = S.cache[key], now = Date.now();
-    if (c && now - c.t < 30000) return Promise.resolve(c.d);
+    var key = cKey(aksi, payload), c = S.cache[key], now = Date.now();
+    if (c && now - c.t < TTL_SEGAR) return Promise.resolve(c.d);
     if (c) {
       api(aksi, payload).then(function (d) {
         var berubah = JSON.stringify(d) !== JSON.stringify(c.d);
         S.cache[key] = { d: d, t: Date.now() };
+        tulisCacheLokal();
         if (berubah) go(true);
       }).catch(function () { /* biarkan cache lama */ });
       return Promise.resolve(c.d);
     }
-    return api(aksi, payload).then(function (d) { S.cache[key] = { d: d, t: Date.now() }; return d; });
+    return api(aksi, payload).then(function (d) {
+      S.cache[key] = { d: d, t: Date.now() };
+      tulisCacheLokal();
+      return d;
+    });
+  }
+
+  // Gabungkan banyak aksi baca dalam 1 panggilan HTTP batch ke GAS (pangkas latensi 2-3x!)
+  function bacaBanyak(calls) {
+    var now = Date.now(), hasil = new Array(calls.length), kurang = [], basi = [];
+    calls.forEach(function (c, i) {
+      var k = cKey(c[0], c[1]), hit = S.cache[k];
+      if (hit) {
+        hasil[i] = hit.d;
+        if (now - hit.t >= TTL_SEGAR) basi.push({ i: i, k: k, aksi: c[0], payload: c[1] || {}, lama: hit.d });
+      } else {
+        kurang.push({ i: i, k: k, aksi: c[0], payload: c[1] || {} });
+      }
+    });
+
+    function jalankanBatch(list) {
+      return api('batch', {
+        calls: list.map(function (x) { return { action: x.aksi, payload: x.payload }; })
+      }).then(function (arr) {
+        if (!Array.isArray(arr) || arr.length !== list.length) throw galat('JARINGAN', 'Respons batch tidak sesuai.');
+        return arr.map(function (r) {
+          if (!r || !r.ok) {
+            if (r && r.error && r.error.code === 'AUTH_REQUIRED') keluar(true);
+            throw galat(r && r.error && r.error.code, (r && r.error && r.error.message) || 'Gagal memuat data.');
+          }
+          return r.data;
+        });
+      });
+    }
+
+    if (!kurang.length) {
+      if (basi.length) {
+        jalankanBatch(basi).then(function (vals) {
+          var berubah = false;
+          basi.forEach(function (item, idx) {
+            if (JSON.stringify(vals[idx]) !== JSON.stringify(item.lama)) berubah = true;
+            S.cache[item.k] = { d: vals[idx], t: Date.now() };
+          });
+          tulisCacheLokal();
+          if (berubah) go(true);
+        }).catch(function () { });
+      }
+      return Promise.resolve(hasil);
+    }
+
+    var semuaPerlu = kurang.concat(basi);
+    return jalankanBatch(semuaPerlu).then(function (vals) {
+      semuaPerlu.forEach(function (item, idx) {
+        hasil[item.i] = vals[idx];
+        S.cache[item.k] = { d: vals[idx], t: Date.now() };
+      });
+      tulisCacheLokal();
+      return hasil;
+    });
   }
 
   // ---------- sesi
@@ -150,7 +248,8 @@
     sessionStorage.setItem('tb_me', JSON.stringify(me));
   }
   function keluar(paksa) {
-    S.token = ''; S.me = null; S.cache = {};
+    hapusCacheLokal();
+    S.token = ''; S.me = null;
     sessionStorage.removeItem('tb_token'); sessionStorage.removeItem('tb_me');
     $('#app').hidden = true; $('#login').hidden = false;
     if (paksa) toast('Sesi berakhir. Silakan masuk lagi.');
@@ -205,7 +304,7 @@
     });
   }
 
-  function segar() { S.cache = {}; go(true); }
+  function segar() { hapusCacheLokal(); go(true); }
 
   function simpanUsaha(nama, alamat) {
     S.usaha = { nama: String(nama || 'TIMBUSA').trim() || 'TIMBUSA', alamat: String(alamat || '').trim() };
@@ -337,6 +436,130 @@
         '<button class="btn" data-act="salin-nota" type="button">' + ico('copy') + 'Salin Teks</button>' +
       '</div>';
 
+    $('#nota-judul').textContent = 'Pratinjau Nota Timbangan';
+    var kotak = $('.modal-kotak', $('#modal-nota'));
+    if (kotak) kotak.classList.remove('lebar');
+    $('#modal-nota').hidden = false;
+  }
+
+  function hitungHargaRow(t) {
+    var h = Number(t.harga_kg) || 0;
+    if (h > 0) return h;
+    var n = Number(t.netto) || 0;
+    return n > 0 ? Math.round((Number(t.total_kotor) || 0) / n) : 0;
+  }
+
+  function bangunBarisRekap(rows) {
+    return (rows || [])
+      .filter(function (t) { return t.status !== 'batal'; })
+      .slice()
+      .sort(function (a, b) { return (String(a.tanggal) + String(a.jam || '')).localeCompare(String(b.tanggal) + String(b.jam || '')); })
+      .map(function (t, idx) {
+        return {
+          no: idx + 1,
+          tanggal: t.tanggal || '-',
+          berat: Number(t.netto) || 0,
+          harga: hitungHargaRow(t),
+          nominal: Number(t.total_kotor) || 0,
+          potongan: Number(t.potongan) || 0,
+          bersih: Number(t.total_bersih) || 0
+        };
+      });
+  }
+
+  function teksRekapWa(meta, item) {
+    var usaha = (S.usaha && S.usaha.nama) || 'TIMBUSA';
+    var totBerat = sum(item, 'berat');
+    var totNom = sum(item, 'nominal');
+    var garis = ['*' + usaha.toUpperCase() + '*', '_REKAP TIMBANGAN TBS SAWIT_', '--------------------------------'];
+    garis.push('Periode : ' + meta.label);
+    if (meta.pemasokNama) garis.push('Pemasok : ' + meta.pemasokNama);
+    garis.push('Jumlah  : ' + item.length + ' timbangan');
+    garis.push('--------------------------------');
+    item.slice(0, 30).forEach(function (r) {
+      garis.push(r.no + '. ' + r.tanggal + ' | ' + kg(r.berat) + ' x ' + rp(r.harga) + ' = *' + rp(r.nominal) + '*');
+    });
+    if (item.length > 30) garis.push('... dan ' + (item.length - 30) + ' baris lainnya (lihat PDF/CSV)');
+    garis.push('--------------------------------');
+    garis.push('*TOTAL BERAT   : ' + kg(totBerat) + '*');
+    garis.push('*TOTAL NOMINAL : ' + rp(totNom) + '*');
+    return garis.join('\n');
+  }
+
+  function bukaCetakRekap() {
+    var meta = S.rekapMeta;
+    if (!meta) { toast('Buka halaman Laporan terlebih dahulu.'); return; }
+    var item = bangunBarisRekap(meta.rows);
+    if (!item.length) { toast('Tidak ada data timbangan aktif pada periode ini.'); return; }
+
+    var usaha = (S.usaha && S.usaha.nama) || 'TIMBUSA';
+    var alamat = (S.usaha && S.usaha.alamat) || '';
+    var totBerat = sum(item, 'berat');
+    var totNom = sum(item, 'nominal');
+    var totPot = sum(item, 'potongan');
+    var totBersih = sum(item, 'bersih');
+
+    var isiTabel = item.map(function (r) {
+      return '<tr>' +
+        '<td class="tengah">' + r.no + '</td>' +
+        '<td class="tengah">' + esc(r.tanggal) + '</td>' +
+        '<td class="kanan">' + kg(r.berat) + '</td>' +
+        '<td class="kanan">' + rp(r.harga) + '</td>' +
+        '<td class="kanan"><b>' + rp(r.nominal) + '</b></td>' +
+      '</tr>';
+    }).join('');
+
+    var catatanPot = totPot > 0
+      ? '<div class="rekap-meta" style="border-bottom:0;padding-bottom:0"><span>Total Potongan Pinjaman: <b>' + rp(totPot) + '</b></span><span>Total Bersih Diterima: <b>' + rp(totBersih) + '</b></span></div>'
+      : '';
+
+    $('#nota-judul').textContent = 'Cetak Rekap Timbangan (5 Kolom)';
+    var kotak = $('.modal-kotak', $('#modal-nota'));
+    if (kotak) kotak.classList.add('lebar');
+
+    $('#nota-isi').innerHTML =
+      '<div class="rekap-kertas">' +
+        '<div class="nota-kop">' +
+          '<h3>' + esc(usaha) + '</h3>' +
+          (alamat ? '<p>' + esc(alamat) + '</p>' : '') +
+          '<span class="nota-jenis">Rekapitulasi Timbangan TBS Sawit</span>' +
+        '</div>' +
+        '<div class="rekap-meta">' +
+          '<span>Periode: <b>' + esc(meta.label) + '</b></span>' +
+          '<span>Pemasok: <b>' + esc(meta.pemasokNama || 'Semua Pemasok') + '</b></span>' +
+          '<span>Dicetak: <b>' + esc(hariIni()) + ' ' + esc(jamIni()) + '</b></span>' +
+        '</div>' +
+        '<div class="rekap-tabel-wrap"><table class="rekap-tabel">' +
+          '<thead><tr>' +
+            '<th style="width:66px">No. Urut</th>' +
+            '<th>Tanggal</th>' +
+            '<th class="kanan">Berat Timbangan</th>' +
+            '<th class="kanan">Harga per kg</th>' +
+            '<th class="kanan">Total Nominal</th>' +
+          '</tr></thead>' +
+          '<tbody>' + isiTabel + '</tbody>' +
+          '<tfoot><tr>' +
+            '<td colspan="2" class="tengah">TOTAL (' + item.length + ' DATA)</td>' +
+            '<td class="kanan">' + kg(totBerat) + '</td>' +
+            '<td class="kanan">—</td>' +
+            '<td class="kanan">' + rp(totNom) + '</td>' +
+          '</tr></tfoot>' +
+        '</table></div>' +
+        catatanPot +
+        '<div class="rekap-ttd">' +
+          '<div><div>Pemilik / Toke,</div><div class="rekap-ttd-garis">' + esc(S.me ? S.me.nama : 'Toke') + '</div></div>' +
+          '<div><div>Penerima / Petani,</div><div class="rekap-ttd-garis">' + esc(meta.pemasokNama || '........................') + '</div></div>' +
+        '</div>' +
+      '</div>';
+
+    var waUrl = 'https://wa.me/?text=' + encodeURIComponent(teksRekapWa(meta, item));
+    $('#nota-aksi').innerHTML =
+      '<div class="nota-btn-grid">' +
+        '<button class="btn main penuh" data-act="cetak-nota" type="button">' + ico('printer') + 'Cetak / Simpan PDF Rekap</button>' +
+        '<a class="btn wa" href="' + esc(waUrl) + '" target="_blank" rel="noopener">' + ico('wa') + 'Kirim Rekap WA</a>' +
+        '<button class="btn" data-act="csv-rekap" type="button">' + ico('download') + 'Unduh CSV Rekap</button>' +
+      '</div>';
+
     $('#modal-nota').hidden = false;
   }
 
@@ -350,11 +573,11 @@
     $('#who').textContent = S.me.nama + ' · ' + (S.me.peran === 'toke' ? 'Toke' : 'Tukang Timbang');
     var av = $('#avatar');
     if (av) av.textContent = inisial(S.me.nama);
-    baca('auth.boot', {}).then(function (b) {
-      if (b && b.nama_usaha) simpanUsaha(b.nama_usaha, b.alamat_usaha || '');
-    }).catch(function () { });
-    baca('pemasok.list', {}).then(function (list) {
-      (list || []).forEach(function (p) { S.pemasokMap[p.id] = p; });
+    muatCacheLokal();
+    // Gabungkan boot + daftar pemasok dalam 1 panggilan batch latar belakang
+    bacaBanyak([['auth.boot', {}], ['pemasok.list', {}]]).then(function (h) {
+      if (h[0] && h[0].nama_usaha) simpanUsaha(h[0].nama_usaha, h[0].alamat_usaha || '');
+      (h[1] || []).forEach(function (p) { S.pemasokMap[p.id] = p; });
     }).catch(function () { });
     if (!location.hash) location.hash = '#/beranda';
     go();
@@ -423,9 +646,9 @@
 
   HAL.beranda = function () {
     var hari = hariIni(), toke = S.me.peran === 'toke';
-    var jobs = [baca('jadwal.list', { tanggal: hari }), baca('timbang.list', { tanggal: hari })];
-    if (toke) jobs.push(baca('laporan.ringkas', { dari: hari, sampai: hari }));
-    return Promise.all(jobs).then(function (h) {
+    var calls = [['jadwal.list', { tanggal: hari }], ['timbang.list', { tanggal: hari }]];
+    if (toke) calls.push(['laporan.ringkas', { dari: hari, sampai: hari }]);
+    return bacaBanyak(calls).then(function (h) {
       var jad = h[0], tim = h[1], lap = h[2];
       var aktif = tim.filter(function (t) { return t.status !== 'batal'; });
       var kartu = toke
@@ -461,12 +684,15 @@
 
   HAL.jadwal = function (q) {
     var tgl = q.tgl || hariIni(), toke = S.me.peran === 'toke';
-    return Promise.all([baca('jadwal.list', { tanggal: tgl }), toke ? baca('pemasok.list', {}) : Promise.resolve([])]).then(function (h) {
+    var calls = [['jadwal.list', { tanggal: tgl }]];
+    if (toke) calls.push(['pemasok.list', {}]);
+    return bacaBanyak(calls).then(function (h) {
+      var daftarPem = h[1] || [];
       var form = toke ? '<form class="kartu form" data-form="jadwal" novalidate>' +
         '<div class="form-head">' + ico('jadwal') + '<h2>Tambah jadwal timbang</h2></div>' +
         '<div class="grid2"><div class="field"><label for="j-tgl">Tanggal</label><input id="j-tgl" type="date" name="tanggal" value="' + esc(tgl) + '" required></div>' +
         '<div class="field"><label for="j-jam">Jam perkiraan</label><input id="j-jam" type="time" name="jam" value="08:00" required></div></div>' +
-        '<div class="field"><label for="j-pem">Pemasok</label><select id="j-pem" name="pemasok_id" required>' + opsiPemasok(h[1], '') + '</select></div>' +
+        '<div class="field"><label for="j-pem">Pemasok</label><select id="j-pem" name="pemasok_id" required>' + opsiPemasok(daftarPem, '') + '</select></div>' +
         '<div class="grid2"><div class="field"><label for="j-kg">Perkiraan jumlah (kg)</label><input id="j-kg" name="perkiraan_kg" inputmode="decimal" placeholder="contoh: 1500"></div>' +
         '<div class="field"><label for="j-cat">Catatan</label><input id="j-cat" name="catatan" placeholder="Opsional"></div></div>' +
         '<button class="btn main" type="submit">' + ico('plus') + 'Simpan jadwal</button></form>' : '';
@@ -479,14 +705,15 @@
 
   HAL.timbang = function (q) {
     var tgl = hariIni(), toke = S.me.peran === 'toke';
-    return Promise.all([baca('pemasok.list', {}), baca('timbang.list', { tanggal: tgl }), baca('jadwal.list', { tanggal: tgl })]).then(function (h) {
+    return bacaBanyak([['pemasok.list', {}], ['timbang.list', { tanggal: tgl }], ['jadwal.list', { tanggal: tgl }]]).then(function (h) {
       var jadwal = q.jadwal ? h[2].filter(function (x) { return x.id === q.jadwal; })[0] : null;
       var pilih = jadwal ? jadwal.pemasok_id : (q.pemasok || '');
       return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Catat Timbangan</h1><p class="muted">' + esc(tglPanjang(tgl)) + '</p></div></div>' +
         '<form class="kartu form" data-form="timbang" novalidate>' +
         '<input type="hidden" name="jadwal_id" value="' + esc(jadwal ? jadwal.id : '') + '">' +
-        '<div class="grid2"><div class="field"><label for="t-pem">Pemasok</label><select id="t-pem" name="pemasok_id" required>' + opsiPemasok(h[0], pilih) + '</select></div>' +
-        '<div class="field"><label for="t-plat">Plat kendaraan</label><input id="t-plat" name="plat" autocomplete="off" maxlength="12" placeholder="contoh: BM 1234 AB"></div></div>' +
+        '<div class="field"><label for="t-pem">Pemasok</label><select id="t-pem" name="pemasok_id" required>' + opsiPemasok(h[0], pilih) + '</select></div>' +
+        '<div class="grid2"><div class="field"><label for="t-plat">Plat kendaraan</label><input id="t-plat" name="plat" autocomplete="off" maxlength="12" placeholder="contoh: BM 1234 AB"></div>' +
+        '<div class="field"><label for="t-jam">Jam penimbangan (otomatis jam sekarang)</label><input id="t-jam" type="time" name="jam" value="' + esc(jamIni()) + '" required></div></div>' +
         '<div class="grid2"><div class="field"><label for="t-bruto">Berat bruto (kg)</label><input id="t-bruto" name="bruto" inputmode="decimal" placeholder="0" required></div>' +
         '<div class="field"><label for="t-tara">Berat tara (kg)</label><input id="t-tara" name="tara" inputmode="decimal" placeholder="0" required></div></div>' +
         '<div class="netto"><div class="netto-lbl"><span>Berat Netto</span><small>Bruto dikurangi Tara</small></div><b id="netto">0 kg</b></div>' +
@@ -498,7 +725,7 @@
   };
 
   HAL.pinjaman = function () {
-    return Promise.all([baca('pinjaman.list', {}), baca('pemasok.list', {})]).then(function (h) {
+    return bacaBanyak([['pinjaman.list', {}], ['pemasok.list', {}]]).then(function (h) {
       var form = '<form class="kartu form" data-form="pinjaman" novalidate>' +
         '<div class="form-head">' + ico('pinjaman') + '<h2>Catat pinjaman baru</h2></div>' +
         '<div class="field"><label for="p-pem">Pemasok</label><select id="p-pem" name="pemasok_id" required>' + opsiPemasok(h[1], '') + '</select></div>' +
@@ -520,14 +747,94 @@
     });
   };
 
+  function hitungRentangRekap(q) {
+    var now = new Date();
+    var thSkrg = now.getFullYear(), blnSkrg = p2(now.getMonth() + 1), hrSkrg = now.getDate();
+    var mode = q.mode || '30h';
+    if (['tanggal', '10h', '15h', '30h'].indexOf(mode) < 0) mode = '30h';
+
+    var tahun = /^\d{4}$/.test(q.tahun || '') ? Number(q.tahun) : (q.dari && /^\d{4}/.test(q.dari) ? Number(q.dari.slice(0, 4)) : thSkrg);
+    var bulan = q.bulan || (q.dari && /^\d{4}-\d{2}/.test(q.dari) ? q.dari.slice(5, 7) : blnSkrg);
+    if (bulan !== 'ALL' && !/^(0[1-9]|1[0-2])$/.test(bulan)) bulan = blnSkrg;
+
+    var blok = q.blok || (mode === '10h' ? (hrSkrg <= 10 ? '1' : hrSkrg <= 20 ? '2' : '3') : (hrSkrg <= 15 ? '1' : '2'));
+    var dari, sampai, label;
+
+    if (mode === 'tanggal') {
+      dari = q.dari || hariIni();
+      sampai = q.sampai || dari;
+      if (q.tahun && /^\d{4}$/.test(q.tahun) && !q.dari) {
+        dari = tahun + '-01-01';
+        sampai = tahun + '-12-31';
+      }
+      label = 'Per Tanggal (' + tglSingkat(dari) + (dari === sampai ? '' : ' s/d ' + tglSingkat(sampai)) + ')';
+    } else if (mode === '10h') {
+      if (bulan === 'ALL') bulan = blnSkrg;
+      var ak10 = akhirBulan(tahun, Number(bulan));
+      var b10 = (blok === '2' || blok === '3') ? blok : '1';
+      var d1 = b10 === '1' ? '01' : (b10 === '2' ? '11' : '21');
+      var d2 = b10 === '1' ? '10' : (b10 === '2' ? '20' : p2(ak10));
+      dari = tahun + '-' + bulan + '-' + d1;
+      sampai = tahun + '-' + bulan + '-' + d2;
+      label = 'Per 10 Hari (Tgl ' + d1 + '–' + d2 + ' ' + NAMA_BULAN[Number(bulan) - 1] + ' ' + tahun + ')';
+      blok = b10;
+    } else if (mode === '15h') {
+      if (bulan === 'ALL') bulan = blnSkrg;
+      var ak15 = akhirBulan(tahun, Number(bulan));
+      var b15 = blok === '2' ? '2' : '1';
+      var e1 = b15 === '1' ? '01' : '16';
+      var e2 = b15 === '1' ? '15' : p2(ak15);
+      dari = tahun + '-' + bulan + '-' + e1;
+      sampai = tahun + '-' + bulan + '-' + e2;
+      label = 'Per 15 Hari (Tgl ' + e1 + '–' + e2 + ' ' + NAMA_BULAN[Number(bulan) - 1] + ' ' + tahun + ')';
+      blok = b15;
+    } else {
+      if (bulan === 'ALL') {
+        dari = tahun + '-01-01';
+        sampai = tahun + '-12-31';
+        label = 'Rekap Tahunan (' + tahun + ')';
+      } else {
+        var ak30 = akhirBulan(tahun, Number(bulan));
+        dari = tahun + '-' + bulan + '-01';
+        sampai = tahun + '-' + bulan + '-' + p2(ak30);
+        label = 'Per 30 Hari (' + NAMA_BULAN[Number(bulan) - 1] + ' ' + tahun + ')';
+      }
+    }
+
+    return { mode: mode, tahun: tahun, bulan: bulan, blok: blok, dari: dari, sampai: sampai, label: label };
+  }
+
   HAL.laporan = function (q) {
-    var dari = q.dari || awalBulan(), sampai = q.sampai || hariIni(), cari = q.q || '';
-    return Promise.all([
-      baca('laporan.ringkas', { dari: dari, sampai: sampai }),
-      baca('timbang.list', { dari: dari, sampai: sampai, q: cari, limit: 500 })
+    var rk = hitungRentangRekap(q);
+    var cari = q.q || '', pid = q.pemasok_id || '';
+    var thSkrg = new Date().getFullYear();
+    var daftarTahun = [];
+    for (var y = thSkrg + 1; y >= thSkrg - 4; y--) daftarTahun.push(y);
+    if (daftarTahun.indexOf(rk.tahun) < 0) daftarTahun.push(rk.tahun);
+
+    return bacaBanyak([
+      ['laporan.ringkas', { dari: rk.dari, sampai: rk.sampai, pemasok_id: pid }],
+      ['timbang.list', { dari: rk.dari, sampai: rk.sampai, pemasok_id: pid, q: cari, limit: 2000 }],
+      ['pemasok.list', {}]
     ]).then(function (h) {
-      var lap = h[0], rows = h[1];
+      var lap = h[0], rows = h[1], pemList = h[2] || [];
+      pemList.forEach(function (p) { S.pemasokMap[p.id] = p; });
       S.laporan = rows;
+      var pemObj = pid ? (S.pemasokMap[pid] || null) : null;
+      S.rekapMeta = {
+        mode: rk.mode,
+        tahun: rk.tahun,
+        label: rk.label,
+        dari: rk.dari,
+        sampai: rk.sampai,
+        pemasokNama: pemObj ? pemObj.nama : '',
+        rows: rows
+      };
+
+      var aktifRows = rows.filter(function (t) { return t.status !== 'batal'; });
+      var totNetto = sum(aktifRows, 'netto');
+      var totKotor = sum(aktifRows, 'total_kotor');
+
       var maks = Math.max.apply(null, [1].concat(lap.harian.map(function (x) { return x.netto; })));
       var w = 48, totalW = Math.max(320, lap.harian.length * w + 16);
       var grafik = lap.harian.length
@@ -542,32 +849,85 @@
               '<text class="nilai-bar" x="' + (xx + 14) + '" y="' + (y - 6) + '" text-anchor="middle">' + esc(ringkasKg) + '</text>' +
               '<text class="sumbu" x="' + (xx + 14) + '" y="190" text-anchor="middle">' + esc(x.tanggal.slice(8)) + '</text>';
           }).join('') + '</svg></div></div>'
-        : kosongBox('Tidak ada data grafik pada rentang tanggal ini.');
+        : kosongBox('Tidak ada data grafik pada periode ini.');
+
+      var opsiTahun = daftarTahun.map(function (th) {
+        return '<option value="' + th + '"' + (th === rk.tahun ? ' selected' : '') + '>' + th + '</option>';
+      }).join('');
+      var opsiBulan = (rk.mode === '30h' ? '<option value="ALL"' + (rk.bulan === 'ALL' ? ' selected' : '') + '>Semua Bulan (1 Tahun)</option>' : '') +
+        NAMA_BULAN.map(function (nm, idx) {
+          var v = p2(idx + 1);
+          return '<option value="' + v + '"' + (rk.bulan === v ? ' selected' : '') + '>' + nm + '</option>';
+        }).join('');
+      var opsiBlok = rk.mode === '10h'
+        ? '<label>Periode 10 Hari<select name="blok">' +
+            '<option value="1"' + (rk.blok === '1' ? ' selected' : '') + '>Tgl 1 – 10</option>' +
+            '<option value="2"' + (rk.blok === '2' ? ' selected' : '') + '>Tgl 11 – 20</option>' +
+            '<option value="3"' + (rk.blok === '3' ? ' selected' : '') + '>Tgl 21 – Akhir Bulan</option>' +
+          '</select></label>'
+        : (rk.mode === '15h'
+          ? '<label>Periode 15 Hari<select name="blok">' +
+              '<option value="1"' + (rk.blok === '1' ? ' selected' : '') + '>Tgl 1 – 15</option>' +
+              '<option value="2"' + (rk.blok === '2' ? ' selected' : '') + '>Tgl 16 – Akhir Bulan</option>' +
+            '</select></label>'
+          : '');
+      var opsiPemFilter = '<option value="">Semua Pemasok</option>' + pemList.map(function (p) {
+        return '<option value="' + esc(p.id) + '"' + (p.id === pid ? ' selected' : '') + '>' + esc(p.nama) + '</option>';
+      }).join('');
+
+      var bidangWaktu = rk.mode === 'tanggal'
+        ? '<label>Tahun<select name="tahun">' + opsiTahun + '</select></label>' +
+          '<label>Dari Tanggal<input type="date" name="dari" value="' + esc(rk.dari) + '"></label>' +
+          '<label>Sampai Tanggal<input type="date" name="sampai" value="' + esc(rk.sampai) + '"></label>'
+        : '<label>Tahun<select name="tahun">' + opsiTahun + '</select></label>' +
+          '<label>Bulan<select name="bulan">' + opsiBulan + '</select></label>' + opsiBlok;
+
+      var tombolMode = [
+        ['tanggal', 'Per Tanggal'],
+        ['10h', 'Per 10 Hr'],
+        ['15h', 'Per 15 Hr'],
+        ['30h', 'Per 30 Hr']
+      ].map(function (x) {
+        return '<button class="mode-pil' + (rk.mode === x[0] ? ' aktif' : '') + '" type="button" data-act="mode-rekap" data-mode="' + x[0] + '">' + x[1] + '</button>';
+      }).join('');
+
       var tabel = rows.length
-        ? '<div class="tabel-wrap"><table class="tabel"><thead><tr><th>Tanggal</th><th>Pemasok</th><th>Plat</th><th>Tukang Timbang</th><th class="num">Netto</th><th class="num">Nilai kotor</th><th class="num">Potongan</th><th class="num">Bersih</th><th>Status</th><th>Nota</th></tr></thead><tbody>' +
-          rows.map(function (t) {
+        ? '<div class="tabel-wrap"><table class="tabel"><thead><tr><th>No</th><th>Tanggal</th><th>Pemasok</th><th>Plat</th><th>Tukang Timbang</th><th class="num">Berat (Netto)</th><th class="num">Harga/kg</th><th class="num">Total Nominal</th><th class="num">Potongan</th><th class="num">Bersih</th><th>Status</th><th>Nota</th></tr></thead><tbody>' +
+          rows.map(function (t, idx) {
             S.timbangMap[t.id] = t;
+            var hrg = hitungHargaRow(t);
             var aksiNota = t.status !== 'batal'
               ? '<div class="aksi"><button class="btn sm wa" data-act="wa-nota" data-id="' + esc(t.id) + '" type="button">Nota WA</button>' +
                 '<button class="btn sm" data-act="buka-nota" data-id="' + esc(t.id) + '" type="button">PDF</button></div>'
               : '-';
-            return '<tr><td data-label="Tanggal">' + esc(t.tanggal) + '</td><td data-label="Pemasok"><b>' + esc(t.pemasok) + '</b></td><td data-label="Plat">' + esc(t.plat || '-') + '</td>' +
+            return '<tr><td data-label="No">' + (idx + 1) + '</td><td data-label="Tanggal">' + esc(t.tanggal) + ' <small>' + esc(t.jam || '') + '</small></td><td data-label="Pemasok"><b>' + esc(t.pemasok) + '</b></td><td data-label="Plat">' + esc(t.plat || '-') + '</td>' +
               '<td data-label="Tukang Timbang">' + esc(t.pekerja || '-') + '</td>' +
-              '<td class="num" data-label="Netto"><b>' + kg(t.netto) + '</b></td><td class="num" data-label="Nilai kotor">' + rp(t.total_kotor) + '</td>' +
+              '<td class="num" data-label="Berat"><b>' + kg(t.netto) + '</b></td><td class="num" data-label="Harga/kg">' + rp(hrg) + '</td>' +
+              '<td class="num" data-label="Total Nominal"><b>' + rp(t.total_kotor) + '</b></td>' +
               '<td class="num" data-label="Potongan">' + rp(t.potongan) + '</td><td class="num" data-label="Bersih"><b>' + rp(t.total_bersih) + '</b></td>' +
               '<td data-label="Status"><span class="badge st-' + esc(t.status) + '">' + esc(LBL_ST[t.status] || t.status) + '</span></td>' +
               '<td data-label="Nota">' + aksiNota + '</td></tr>';
           }).join('') + '</tbody></table></div>'
-        : kosongBox('Tidak ada rincian timbangan yang cocok.');
-      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Laporan</h1><p class="muted">Rekap tonase, nilai pembelian, dan ekspor Excel (CSV).</p></div></div>' +
-        '<form class="kartu filter" data-form="filter-lap"><label>Dari<input type="date" name="dari" value="' + esc(dari) + '"></label>' +
-        '<label>Sampai<input type="date" name="sampai" value="' + esc(sampai) + '"></label>' +
-        '<label class="cari">Cari pemasok, plat, atau petugas<input name="q" value="' + esc(cari) + '" placeholder="Ketik nama, plat, atau tukang timbang..."></label>' +
-        '<button class="btn main" type="submit">Terapkan</button>' +
-        '<button class="btn" data-act="csv" type="button">' + ico('download') + 'Unduh CSV</button></form>' +
+        : kosongBox('Tidak ada rincian timbangan pada periode ini.');
+
+      return '<section class="hal"><div class="judul"><div class="judul-teks"><h1>Laporan &amp; Rekap Timbangan</h1><p class="muted">' + esc(rk.label) + '</p></div></div>' +
+        '<form class="kartu rekap-panel" id="form-lap" data-form="filter-lap">' +
+          '<input type="hidden" name="mode" value="' + esc(rk.mode) + '">' +
+          '<div class="mode-rekap" role="group" aria-label="Opsi periode rekapan">' + tombolMode + '</div>' +
+          '<div class="filter">' + bidangWaktu +
+            '<label>Pemasok<select name="pemasok_id">' + opsiPemFilter + '</select></label>' +
+            '<label class="cari">Cari plat / petugas / pemasok<input name="q" value="' + esc(cari) + '" placeholder="Opsional..."></label>' +
+          '</div>' +
+          '<div class="filter-aksi">' +
+            '<button class="btn main" type="submit">Tampilkan Rekap</button>' +
+            '<button class="btn emas" data-act="cetak-rekap" type="button">' + ico('printer') + 'Cetak Rekap (5 Kolom)</button>' +
+            '<button class="btn" data-act="csv-rekap" type="button">' + ico('download') + 'CSV Rekap</button>' +
+            '<button class="btn" data-act="csv" type="button">' + ico('download') + 'CSV Lengkap</button>' +
+          '</div>' +
+        '</form>' +
         kpi([
-          ['Total netto', kg(lap.total.netto), 'timbang', 'nada-utama'],
-          ['Nilai kotor', rp(lap.total.kotor), 'pinjaman', 'nada-emas'],
+          ['Total berat timbangan', kg(cari ? totNetto : lap.total.netto), 'timbang', 'nada-utama'],
+          ['Total nominal', rp(cari ? totKotor : lap.total.kotor), 'pinjaman', 'nada-emas'],
           ['Sisa pinjaman', rp(lap.sisa_pinjaman), 'laporan', 'nada-ok']
         ]) +
         bagianHead('Grafik netto per hari') + grafik +
@@ -862,6 +1222,39 @@
       }).catch(function () { });
     },
     segar: function () { toast('Menyegarkan data...'); segar(); },
+    'mode-rekap': function (b) {
+      var mode = b.getAttribute('data-mode') || '30h';
+      var f = $('#form-lap'), o = f ? formObj(f) : {};
+      var params = ['mode=' + encodeURIComponent(mode)];
+      if (o.tahun) params.push('tahun=' + encodeURIComponent(o.tahun));
+      if (mode !== 'tanggal' && o.bulan) params.push('bulan=' + encodeURIComponent(o.bulan === 'ALL' && mode !== '30h' ? p2(new Date().getMonth() + 1) : o.bulan));
+      if (mode === 'tanggal') {
+        var tglDefault = hariIni();
+        params.push('dari=' + encodeURIComponent(o.dari || tglDefault));
+        params.push('sampai=' + encodeURIComponent(o.sampai || o.dari || tglDefault));
+      }
+      if (o.pemasok_id) params.push('pemasok_id=' + encodeURIComponent(o.pemasok_id));
+      if (o.q) params.push('q=' + encodeURIComponent(o.q));
+      location.hash = '#/laporan?' + params.join('&');
+    },
+    'cetak-rekap': function () { bukaCetakRekap(); },
+    'csv-rekap': function () {
+      var meta = S.rekapMeta;
+      var item = meta ? bangunBarisRekap(meta.rows) : [];
+      if (!item.length) { toast('Tidak ada data rekap untuk diunduh'); return; }
+      var kepala = ['No. Urut', 'Tanggal', 'Berat Timbangan (kg)', 'Harga per kg (Rp)', 'Total Nominal (Rp)'];
+      var baris = item.map(function (r) {
+        return [r.no, r.tanggal, r.berat, r.harga, r.nominal].map(function (v) {
+          return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        }).join(';');
+      });
+      baris.push('"TOTAL";"";"' + sum(item, 'berat') + '";"";"' + sum(item, 'nominal') + '"');
+      var csv = '\uFEFF' + kepala.join(';') + '\n' + baris.join('\n');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'rekap-timbusa-' + (meta.dari || hariIni()) + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+    },
     csv: function () { unduhCsv(); },
     tema: function () {
       var gelap = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -918,15 +1311,19 @@
       if (!(bruto > 0)) return tampilErr(el, 'Isi berat bruto dengan angka.');
       if (!(tara >= 0) || bruto <= tara) return tampilErr(el, 'Berat bruto harus lebih besar dari berat tara.');
       tampilErr(el, '');
+      // Kirim tanggal & jam persis sesuai jam penginputan di perangkat petugas
+      var tglInput = hariIni();
+      var jamInput = /^\d{2}:\d{2}$/.test(String(o.jam || '')) ? String(o.jam) : jamIni();
+      o.tanggal = tglInput;
+      o.jam = jamInput;
       kirim(f, function () {
         return api('timbang.save', o).then(function (d) {
           toast('Tersimpan. Netto ' + kg(d.netto));
           var pInfo = S.pemasokMap[o.pemasok_id] || {};
-          var jam = (function () { var x = new Date(); return p2(x.getHours()) + ':' + p2(x.getMinutes()); })();
           var baruObj = {
             id: d.id,
-            tanggal: hariIni(),
-            jam: jam,
+            tanggal: d.tanggal || tglInput,
+            jam: d.jam || jamInput,
             pemasok_id: o.pemasok_id,
             pemasok: pInfo.nama || (f.querySelector('#t-pem option:checked') ? f.querySelector('#t-pem option:checked').textContent : '-'),
             kontak: pInfo.kontak || '',
@@ -943,7 +1340,7 @@
             baruObj.total_kotor = d.total_kotor;
             baruObj.potongan = d.potongan || 0;
             baruObj.total_bersih = d.total_bersih;
-            baruObj.harga_kg = d.netto > 0 ? Math.round(d.total_kotor / d.netto) : 0;
+            baruObj.harga_kg = d.harga_kg || (d.netto > 0 ? Math.round(d.total_kotor / d.netto) : 0);
           }
           S.timbangMap[d.id] = baruObj;
           location.hash = '#/timbang';
@@ -987,8 +1384,24 @@
     },
     'filter-lap': function (f) {
       var o = formObj(f);
-      location.hash = '#/laporan?dari=' + encodeURIComponent(o.dari || awalBulan()) +
-        '&sampai=' + encodeURIComponent(o.sampai || hariIni()) + '&q=' + encodeURIComponent(o.q || '');
+      var mode = o.mode || '30h';
+      var params = ['mode=' + encodeURIComponent(mode)];
+      if (o.tahun) params.push('tahun=' + encodeURIComponent(o.tahun));
+      if (mode === 'tanggal') {
+        var dari = o.dari || hariIni(), sampai = o.sampai || dari;
+        if (o.tahun && /^\d{4}$/.test(o.tahun) && dari.slice(0, 4) !== o.tahun) {
+          dari = o.tahun + '-01-01';
+          sampai = o.tahun + '-12-31';
+        }
+        params.push('dari=' + encodeURIComponent(dari));
+        params.push('sampai=' + encodeURIComponent(sampai));
+      } else {
+        if (o.bulan) params.push('bulan=' + encodeURIComponent(o.bulan));
+        if (o.blok) params.push('blok=' + encodeURIComponent(o.blok));
+      }
+      if (o.pemasok_id) params.push('pemasok_id=' + encodeURIComponent(o.pemasok_id));
+      if (o.q) params.push('q=' + encodeURIComponent(o.q));
+      location.hash = '#/laporan?' + params.join('&');
     }
   };
 
@@ -1007,13 +1420,31 @@
     var nama = f.getAttribute('data-form');
     if (FORM[nama]) FORM[nama](f);
   });
-  // Pratinjau netto langsung saat bruto/tara diisi.
+  // Pratinjau netto langsung saat bruto/tara diisi + tandai bila jam diubah manual.
   document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 't-jam') {
+      e.target.setAttribute('data-manual', '1');
+      return;
+    }
     var f = e.target.form;
     if (!f || f.getAttribute('data-form') !== 'timbang') return;
     var o = formObj(f), n = Number(o.bruto) - Number(o.tara);
     $('#netto').textContent = (o.bruto && o.tara && n > 0) ? kg(n) : '0 kg';
   });
+  // Auto-terapkan saat dropdown Tahun/Bulan/Periode/Pemasok diubah di halaman Laporan
+  document.addEventListener('change', function (e) {
+    var f = e.target && e.target.form;
+    if (f && f.id === 'form-lap' && e.target.tagName === 'SELECT') {
+      FORM['filter-lap'](f);
+    }
+  });
+  // Perbarui otomatis jam penimbangan tiap 15 detik selama belum diubah manual.
+  setInterval(function () {
+    var el = $('#t-jam');
+    if (el && !el.getAttribute('data-manual') && document.activeElement !== el) {
+      el.value = jamIni();
+    }
+  }, 15000);
   window.addEventListener('hashchange', function () { go(false); });
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
